@@ -26,6 +26,20 @@ apply のあとに手でやることが 4 つある。手順は
 brew bundle --file ~/.config/install/Brewfile --no-upgrade
 ```
 
+### Rex のコマンドパレット
+
+Rex を導入済みのホストで、起動項目だけを反映する。
+
+```bash
+chezmoi apply ~/.config/rex/init.lua
+rex config reload
+```
+
+Rex で `⌘⇧P` を押し、`Open Neovim`、`Open LazyGit`、`Open Tuicr`、
+`Open gh-dash` を検索する。選んだツールは同じセッションの新しいタブで開く。
+元のペインの作業ディレクトリを取得できる場合は引き継ぎ、取得できない場合はホームから起動する。
+ツールは Rex サーバー側にインストールしておく。`gh-dash` で PR や Issue を表示するには GitHub の認証が必要。
+
 ## Main Tools
 
 | Category | Tool | Description |
