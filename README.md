@@ -35,9 +35,17 @@ chezmoi apply ~/.config/rex/init.lua
 rex config reload
 ```
 
-Rex で `⌘⇧P` を押し、`Open Neovim`、`Open LazyGit`、`Open Tuicr`、
-`Open gh-dash` を検索する。Neovim は新しいタブで開く。ほかの3つは今のタブに重なる
-フローティングペインで開く。
+Rex で `⌘⇧P` を押し、起動する項目を検索する。
+
+| 項目 | 動作 |
+| --- | --- |
+| `Open Neovim` | 今のペインの右に縦分割して開く |
+| `Open LazyGit` | フローティングペインで開く |
+| `Open gh-dash` | フローティングペインで開く |
+| `Review Commits in Tuicr` | フローティングペインでレビュー対象の選択画面を開く |
+| `Review Working Tree in Tuicr` | フローティングペインで未コミット差分を直接開く |
+| `Review PR or MR in Tuicr…` | フローティングペインで番号または URL を入力して PR または MR を開く |
+
 元のペインの作業ディレクトリを取得できる場合は引き継ぎ、取得できない場合はホームから起動する。
 ツールは Rex サーバー側にインストールしておく。`gh-dash` で PR や Issue を表示するには GitHub の認証が必要。
 
