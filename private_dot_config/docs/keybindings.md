@@ -319,11 +319,12 @@ Config: `gh-dash/config.yml`。`gh-dash` またはHerdrの `Alt-d`（全画面po
 |-----|------|------|
 | `w` | PR / Issue一覧 | 選択項目のworktreeを作成・再利用し、Herdrで開く |
 | `r` | PR一覧 | 隔離checkoutと専用OMPでPRレビューを開始 |
+| `t` | PR一覧 | 選択中のPRを同じペインでTuicrに開く。終了すると一覧に戻る |
 | `Ctrl-w` | PR一覧 | PRのchecksを監視（既定の `w` から移動） |
 | `Ctrl-r` | 共通 | 現在のセクションを更新（既定の `r` から移動） |
 
-worktree操作とレビュー起動はHerdr内で実行する。更新は `Ctrl-r`、全セクション更新は
-既定の `R` を使う。その他のキーは `?` で確認する。
+`w` と `r` のworktree操作・OMPレビュー起動はHerdr内で実行する。`t` はworktreeを作らない。
+更新は `Ctrl-r`、全セクション更新は既定の `R` を使う。その他のキーは `?` で確認する。
 
 ---
 

@@ -92,6 +92,9 @@ keybindings:
         - key: r
           name: Review in isolated OMP
           command: 'github-worktree pr {{.PrNumber}} --repo {{.RepoName}} --review'
+        - key: t
+          name: Review in Tuicr
+          command: "tuicr tui pr -- '{{.RepoName}}#{{.PrNumber}}'"
         - key: ctrl+w
           builtin: watchChecks
     issues:
