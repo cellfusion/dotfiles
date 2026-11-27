@@ -458,6 +458,13 @@ login shell の `JAVA_HOME` は `.zprofile` が `mise where java` から取得�
 Android Studio の導入場所や Homebrew の Java に固定しない。対話シェルでは
 既存の `mise activate zsh` も有効になる。
 
+## Neovim プラグイン
+
+[CodeCompanion.nvim](https://codecompanion.olimorris.dev/installation) は Neovim 0.12 以降が必要。
+インライン編集で ACP を使える 20.3.0 に固定し、チャットとインライン編集の既定を OMP にする。
+`omp` は Neovim の `PATH` に置く。`:CodeCompanionChat` でチャットを開き、
+`:CodeCompanion <指示>` でインライン編集を実行する。環境の確認には `:checkhealth codecompanion` を使う。
+
 ## mise 管理
 
 node / python / java / pnpm / deno / go と日常 CLI を mise で管理し、Brewfile には載せない。

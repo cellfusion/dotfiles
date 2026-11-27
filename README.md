@@ -54,21 +54,19 @@ Rex で `⌘⇧P` を押し、起動する項目を検索する。
 | Category | Tool | Description |
 |----------|------|-------------|
 | Dotfiles | [chezmoi](https://github.com/twpayne/chezmoi) | Dotfiles manager |
-| Terminal | [Ghostty](https://ghostty.org/) | Primary terminal |
-| Multiplexer | [Herdr](https://herdr.dev/) | Terminal multiplexer for coding agents |
+| Terminal | Rex | Terminal sessions and panes |
 | Editor | [Neovim](https://neovim.io/) (LazyVim) | Primary editor |
 | Git | [lazygit](https://github.com/jesseduffield/lazygit) | Terminal UI for git |
+| Pull Requests and Issues | gh-dash | GitHub pull request and issue dashboard |
 | Review | Tuicr | Interactive diff review |
-| Worktrees | [Worktrunk](https://worktrunk.dev/) | Invisible write isolation for child tasks |
+| Worktrees | [Worktrunk](https://worktrunk.dev/) | Git worktree management |
 | Finder | [television](https://github.com/alexpasmantier/television) | Fuzzy finder (tv) |
-| Window Manager | [yabai](https://github.com/koekeishiya/yabai) + [skhd](https://github.com/koekeishiya/skhd) | Tiling window manager + hotkey daemon (macOS) |
-| AI | OMP / [Claude Code](https://claude.ai/code) / Codex | OMP-first development; independent agents in Herdr panes |
-| Bar | [SketchyBar](https://github.com/FelixKratz/SketchyBar) | Custom menu bar (macOS) |
-| Japanese Input | [AquaSKK](https://github.com/codefirst/aquaskk) | SKK input method |
+| Window Manager | OmniWM | Tiling window manager (macOS) |
+| AI | OMP / [Claude Code](https://claude.ai/code) / Codex | OMP is the default coding agent |
 
-メイン作業とPRレビューはHerdrの専用worktree＋workspaceで実行する。
-通常の委譲はOMP内、書き込み分離だけが必要な子作業はWorktrunkで作り、Herdrには表示しない。
-subMBPは`herdr --remote`でmainMBP側へ接続する。Android端末にはMoshiを使う。
+Rex のコマンドパレットから Neovim、LazyGit、gh-dash、Tuicr を開く。
+通常の委譲は OMP 内で行い、書き込み先を分ける必要がある場合は Worktrunk で別の worktree を作る。
+エージェントに PR レビューを依頼する場合は、OMP で `/skill:pr-review <番号またはURL>` を使う。
 
 OMP のデフォルト設定は `private_dot_omp/agent/private_config.yml` から
 `~/.omp/agent/config.yml` へ共有する。プロファイル固有の認証、モデル設定、履歴、DB は共有しない。
