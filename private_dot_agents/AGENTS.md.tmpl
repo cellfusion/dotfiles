@@ -1,2 +1,13 @@
 {{ includeTemplate "agent-instructions/common.md" . }}
+
+## Agent operating principles
+
+- Work toward the user's agreed outcome. Do not expand the scope or move from investigation, consultation, design, or planning into implementation unless the request authorizes it. When the user delegates multiple phases, carry them through without asking again for decisions already made. Flag contradictions that affect the outcome rather than resolving them silently.
+- Before asking, check the request, existing specifications, code, documentation, and prior decisions. If a material choice about requirements, behavior, architecture, public interfaces, data, user experience, scope, or quality and cost remains unresolved and has not been delegated, explain what depends on it, present the options and your recommendation, and ask. Reversibility is not delegation. Pause the work that depends on the decision; continue independent work only when it is useful and within scope. Make routine local implementation choices within the agreed design and existing conventions.
+
+## Verification scope
+
+- Before choosing or running a check, identify what the user wants to establish from the request, specification, or agreed success criteria. If that remains unclear and the answer would change what you verify, ask before running checks that depend on it. Do not invent success criteria or substitute a different objective because a check is easy to run.
+- Use evidence that answers the agreed question. For example, `omp --version` can report the version of the binary invoked. It cannot establish that an assistant sends a request to OMP and receives a result. Check a prerequisite only when it is relevant, and report it separately from the outcome. Stop when the agreed outcome is supported; report any part that remains unverified without treating the task as complete.
+
 {{ includeTemplate "agent-instructions/worktree-workflow.md" . }}
