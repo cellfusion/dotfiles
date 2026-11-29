@@ -74,7 +74,7 @@ display:
   subagentLivePreview: false
   showTokenUsage: true
   showTurnTime: true
-  hideToolActivity: false
+  toolActivity: detailed
 hideThinkingBlock: false
 includeWorkspaceTree: false
 codexResets:
@@ -109,3 +109,11 @@ startup:
   quiet: true
 features:
   unexpectedStopDetection: smart
+memory:
+  backend: hindsight
+hindsight:
+  apiUrl: http://127.0.0.1:8888
+  scoping: per-project-tagged
+  autoRetain: true
+  bankId: omp
+  globalScope: true
