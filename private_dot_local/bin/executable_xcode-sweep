@@ -1,0 +1,107 @@
+#!/usr/bin/python3 -u
+"""Preview or remove unused Xcode DerivedData older than 30 days."""
+
+import argparse
+import fcntl
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import time
+
+
+RETENTION_SECONDS = 30 * 24 * 60 * 60
+BUILD_PROCESSES = {
+    "xcodebuild", "swift-build", "swiftc", "swift-frontend",
+    "XCBBuildService", "SWBBuildService",
+}
+
+
+def is_stale(folder, cutoff):
+    if folder.is_symlink() or not folder.is_dir():
+        return False
+
+    activity = [folder.stat().st_mtime]
+    for kind in ("Build", "Test"):
+        manifest = folder / "Logs" / kind / "LogStoreManifest.plist"
+        try:
+            activity.append(manifest.stat().st_mtime)
+        except FileNotFoundError:
+            pass
+    return max(activity) <= cutoff
+
+
+def build_in_progress():
+    processes = subprocess.check_output(
+        ["/bin/ps", "-axo", "comm="], text=True, timeout=30,
+    )
+    return any(Path(line.strip()).name in BUILD_PROCESSES for line in processes.splitlines())
+
+
+def open_paths():
+    files = subprocess.check_output(
+        ["/usr/sbin/lsof", "-nP", "-u", str(os.getuid()), "-Fpn"],
+        text=True, errors="surrogateescape", timeout=30,
+    )
+    paths = set()
+    own_process = "p" + str(os.getpid())
+    process = None
+    for record in files.splitlines():
+        if record.startswith("p"):
+            process = record
+        elif process != own_process and record.startswith("n/"):
+            paths.add(record[1:].removeprefix("/System/Volumes/Data"))
+    return paths
+
+
+def remove_stale(root, cutoff, candidates):
+    descriptor = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("Skipped: another xcode-sweep is running.")
+            return
+
+        for folder in candidates:
+            if not is_stale(folder, cutoff) or os.path.ismount(folder):
+                continue
+            if build_in_progress():
+                print("Skipped remaining entries: a build is running.")
+                return
+            paths = open_paths()
+            if str(root) in paths or any(
+                path == str(folder) or path.startswith(str(folder) + "/")
+                for path in paths
+            ):
+                print(f"Skipped open entry: {folder.name!r}")
+                continue
+            if is_stale(folder, cutoff):
+                shutil.rmtree(folder)
+                print(f"Removed: {folder.name!r}")
+    finally:
+        os.close(descriptor)
+
+
+def sweep(root, apply):
+    if root.resolve() != root:
+        raise SystemExit("Refusing a symlinked DerivedData path.")
+    if not root.is_dir():
+        print("No DerivedData directory.")
+        return
+
+    cutoff = time.time() - RETENTION_SECONDS
+    candidates = sorted(folder for folder in root.iterdir() if is_stale(folder, cutoff))
+    if not candidates:
+        print("No DerivedData entries older than 30 days.")
+    elif apply:
+        remove_stale(root, cutoff, candidates)
+    else:
+        for folder in candidates:
+            print(f"Candidate: {folder.name!r}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apply", action="store_true", help="remove candidates that are not in use")
+    sweep(Path.home() / "Library/Developer/Xcode/DerivedData", parser.parse_args().apply)
