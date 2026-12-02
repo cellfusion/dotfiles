@@ -22,6 +22,9 @@ do
   assert_eq "$?" "0" "$target: chezmoi で展開できる"
   assert_contains "$rendered" "$workflow" "$target: 共通 worktree 本文を含む"
   for rule in \
+    'Codex is my primary coding agent' \
+    'pstack:poteto-mode' \
+    'pstack:technical-writing' \
     '## Documentation Format Preferences' \
     'Prefer text-based diagram formats such as Mermaid' \
     'Prefer Markdown tables' \
@@ -31,6 +34,9 @@ do
     'Format the owned changes before committing'
   do
     assert_contains "$rendered" "$rule" "$target: 共通指示 $rule を含む"
+  done
+  for retired in task-routing brainstorming writing-plans executing-plans multi-agent-development; do
+    assert_not_contains "$rendered" "$retired" "$target: 退役した $retired に誘導しない"
   done
   assert_eq "$(printf '%s\n' "$rendered" | grep -c '^## Documentation Format Preferences$')" \
     "1" "$target: 文書形式の共通指示を重複させない"
@@ -50,10 +56,6 @@ for heading in \
 do
   assert_contains "$pi" "$heading" "Pi: 既存メモリ $heading を保持する"
 done
-assert_contains "$pi" 'When to use brainstorming' 'Pi: ブレストの判断基準を起動時に配布する'
-assert_contains "$pi" '「案を比較したい」「方針を一緒に決めたい」' 'Pi: 比較・設計相談を発動対象にする'
-assert_contains "$pi" 'Skip brainstorming for a settled local change' 'Pi: 明確な小変更は除外する'
-assert_contains "$pi" 'A design-only request' 'Pi: 設計の相談と実装の許可を区別する'
 codex="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.codex/AGENTS.md")"
 assert_contains "$codex" '<!-- over9k:todo -->' '直接起動 Codex: 既存 TODO 指示を保持する'
 
@@ -66,6 +68,9 @@ done
 
 # 会話内の調査が Vault 書き込みに切り替わらないよう、発動条件と本文の両方を確認する。
 for base in .agents/skills .config/claude/skills; do
+  prose="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/$base/technical-writing-review/SKILL.md")"
+  assert_contains "$prose" 'only when the user explicitly requests independent technical prose review' \
+    "$base: 独立レビューは明示依頼時だけ起動する"
   research="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/$base/research/SKILL.md")"
   assert_eq "$?" "0" "$base: research を展開できる"
   assert_contains "$research" '会話内で完結する調査や、実装・デバッグに必要な下調べには使わない' \

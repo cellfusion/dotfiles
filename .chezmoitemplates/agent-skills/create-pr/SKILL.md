@@ -135,7 +135,8 @@ committing the artifacts. Resolve an absolute path and protect private contents.
 
 Re-read the saved body, metadata and relevant evidence. Review factual fidelity, readability,
 endpoint coverage, valid examples, compatibility, secrets and verification wording. Use the existing
-`natural-japanese` or `technical-writing-review` skill when appropriate/available; unavailable
+`pstack:technical-writing` skill for the draft and `natural-japanese` for Japanese wording.
+Use `technical-writing-review` only on explicit request for independent prose review. Unavailable
 review tools do not authorize publishing or claiming independent review. Do not execute examples
 against production, run arbitrary setup hooks or deploy to gather proof. Use permitted existing
 checks only; otherwise say not run, why, and what remains to check.

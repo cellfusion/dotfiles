@@ -23,7 +23,8 @@ assert_contains() {
 }
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-managed="$(chezmoi managed --source "$root" 2>/dev/null || true)"
+managed="$(chezmoi managed --source "$root" --include=files)" || exit 1
+removed="$(chezmoi managed --source "$root" --include=remove)" || exit 1
 
 assert_contains "$managed" '.agents/agent-defs/prompts/plan-auditor.md' \
   'plan-auditor prompt を配る'
@@ -33,10 +34,18 @@ assert_contains "$managed" '.agents/skills/multi-agent-development/scripts/task-
   'task-brief を配る'
 assert_contains "$managed" '.agents/skills/multi-agent-development/scripts/mad-plan-parser.js' \
   'mad plan parser を配る'
-assert_contains "$managed" '.agents/skills/task-routing/SKILL.md' \
-  'distribute task-routing skill'
-assert_contains "$managed" '.config/claude/skills/task-routing/SKILL.md' \
-  'distribute Claude task-routing skill'
+for prefix in .agents .config/claude; do
+  for skill in task-routing brainstorming writing-plans executing-plans multi-agent-development; do
+    target="$prefix/skills/$skill/SKILL.md"
+    TESTS_RUN=$((TESTS_RUN + 1))
+    if grep -Fxq "$target" <<< "$managed"; then
+      fail "$target still distributed"
+    else
+      pass "$target retired"
+    fi
+    assert_contains "$removed" "$target" "remove installed $target"
+  done
+done
 assert_contains "$managed" '.agents/agent-defs/prompts/intake-router.md' \
   'distribute intake-router prompt'
 assert_contains "$managed" '.agents/agent-defs/schemas/intake-router.json' \

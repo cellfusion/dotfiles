@@ -220,6 +220,17 @@ Library/LaunchAgents/com.cellfusion.paseo-link-claude-history.plist
 .config/opencode/agents/architectural-implementer.md
 .config/opencode/agents/escalation-judge.md
 .config/opencode/agents/intake-router.md
+# Retire personal development workflows in both skill catalogs.
+.agents/skills/task-routing/SKILL.md
+.agents/skills/brainstorming/SKILL.md
+.agents/skills/writing-plans/SKILL.md
+.agents/skills/executing-plans/SKILL.md
+.agents/skills/multi-agent-development/SKILL.md
+.config/claude/skills/task-routing/SKILL.md
+.config/claude/skills/brainstorming/SKILL.md
+.config/claude/skills/writing-plans/SKILL.md
+.config/claude/skills/executing-plans/SKILL.md
+.config/claude/skills/multi-agent-development/SKILL.md
 .config/opencode/skills/brainstorming/SKILL.md
 .config/opencode/skills/design-checkpoint-review/SKILL.md
 .config/opencode/skills/executing-plans/SKILL.md

@@ -12,18 +12,7 @@ ROUTER=$(cat <<'ROUTER_EOF'
 <開発ワークフロー>
 依頼を読んで、必要なスキルだけを起動する。スキルの起動を応答、調査、確認質問の前提にしない。起動したスキルが明示的な宣言を求める場合だけ宣言する。
 
-依頼の種類 → 基本経路
-- 明確で局所的な変更 → 直接調査・実装する。設計の選択が残る場合だけ brainstorming
-- 実装経路・作業クラス・委譲方法が不明 → task-routing。選んだ経路に必要なスキルだけ続ける
-- 意図や挙動が未確定な変更 → 設計の選択には brainstorming。実装経路も不明な場合だけ task-routing
-- 複数層にまたがる設計変更 → 経路・委譲が不明なら task-routing。設計未確定なら brainstorming、複数段階の計画が必要なら writing-plans
-- バグ・不具合・「動かない」「直らない」 → 根本原因が未確定なら systematic-debugging
-- 実装プランが既にある → 小さければ executing-plans。並列性や独立した review が必要なら multi-agent-development
-- 実装が終わった・マージしたい → finishing-a-development-branch
-- 完了・修正済み・テスト通過を主張する直前 → verification-before-completion
-- コードレビューの指摘を受け取った → receiving-code-review
-
-brainstorming、writing-plans、multi-agent-development はすべての変更に必要ではない。親エージェントが依頼の明確さ、リスク、作業量から経路を選ぶ。CLAUDE.md とユーザーの明示指示はこの案内より優先する。
+開発の計画・実装・レビューは CLAUDE.md の pstack 方針に従う。明確な小変更は直接実装して確認する。
 
 subagent として起動された場合、この指示は無視する。
 </開発ワークフロー>

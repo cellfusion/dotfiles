@@ -16,11 +16,6 @@ task:
   enableEffort: false
 skills:
   manualSkills:
-    - task-routing
-    - brainstorming
-    - writing-plans
-    - executing-plans
-    - multi-agent-development
     - subagent-driven-development
     - spec-driven-development
     - sdd

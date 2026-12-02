@@ -1,17 +1,15 @@
 ---
 name: technical-writing-review
 description: >-
-  Review Japanese and other technical prose with three independent reviewers when drafting,
-  revising, or reviewing GitHub PR descriptions, comments, README text, design explanations,
-  or instructions. Check readability, missing explanations, and useful diagrams before returning
-  the draft. Not for code-diff correctness reviews or ordinary conversation.
+  Use only when the user explicitly requests independent technical prose review or names
+  this skill. Review the draft for readability, explanation, and structure with three reviewers.
 ---
 {{ includeTemplate (printf "agent-skills/_runtime/%s.md" .tool) . }}
 {{ includeTemplate "agent-skills/_audit.md" . }}
 
 # Review Technical Writing
 
-Use this skill during writing, not only when explicitly asked to proofread. For a writing request,
+Use this workflow only for explicitly requested independent prose review or a named invocation. For a writing request,
 first prepare a draft from supplied facts, then review it before returning the final text.
 For an explicit review request, review the supplied draft and return findings; do not rewrite the
 whole document unless requested. Do not recursively invoke this skill while implementing it.

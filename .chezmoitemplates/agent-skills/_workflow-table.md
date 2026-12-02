@@ -6,12 +6,7 @@ a skill.
 
 | Request | First route |
 |---|---|
-| Clear local change | Implement directly; use brainstorming only if a design choice remains |
-| Unknown implementation route, work class, or delegation | `task-routing`; follow only the selected path |
-| Unsettled intent or behavior | `brainstorming` when a design choice needs clarification; `task-routing` only if the implementation route is also unclear |
-| Multi-layer design change | `task-routing` if route/delegation is unclear; `brainstorming` for unsettled design, `writing-plans` for multi-stage planning when needed |
-| Bug, failure, or unexpected behavior | `systematic-debugging` when root cause is unknown |
-| Existing implementation plan | `executing-plans` for a small sequential plan; `multi-agent-development` for parallel or independent review |
+| Development planning, implementation, or review | Follow the pstack guidance above |
 | Ordinary bounded delegation | In OMP, `agent-communication` via HC; otherwise the host's internal child route |
 | Independent CLI conversation or user intervention | `agent-communication` and the selected environment reference; agents do not steal focus |
 | Child write isolation only | `using-git-worktrees` recorded checkout-owner route; no interaction workspace/tab/pane |

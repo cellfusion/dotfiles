@@ -68,7 +68,7 @@ ADRスキルの本体は `.chezmoitemplates/agent-skills/architecture-decision-r
 - `~/.agents/skills/architecture-decision-records/`
 - `~/.config/claude/skills/architecture-decision-records/`
 
-`brainstorming`、`design-checkpoint-review`、`writing-plans`、`executing-plans`、`multi-agent-development`、`requesting-code-review` の共通テンプレートから接続する。これらの編集はchezmoiのソースで行い、展開済みファイルを直接変更しない。
+`design-checkpoint-review`、`requesting-code-review` の共通テンプレートから接続する。これらの編集はchezmoiのソースで行い、展開済みファイルを直接変更しない。
 
 スキルの自動選択はエージェント側の発見方式に依存する。スキル名の指定だけでは、配布先を見ていない起動には届かない。
 

@@ -62,11 +62,11 @@ Rex で `⌘⇧P` を押し、起動する項目を検索する。
 | Worktrees | [Worktrunk](https://worktrunk.dev/) | Git worktree management |
 | Finder | [television](https://github.com/alexpasmantier/television) | Fuzzy finder (tv) |
 | Window Manager | OmniWM | Tiling window manager (macOS) |
-| AI | OMP / [Claude Code](https://claude.ai/code) / Codex | OMP is the default coding agent |
+| AI | OMP / [Claude Code](https://claude.ai/code) / Codex | Codex is the default coding agent and uses pstack |
 
 Rex のコマンドパレットから Neovim、LazyGit、gh-dash、Tuicr を開く。
-通常の委譲は OMP 内で行い、書き込み先を分ける必要がある場合は Worktrunk で別の worktree を作る。
-エージェントに PR レビューを依頼する場合は、OMP で `/skill:pr-review <番号またはURL>` を使う。
+通常の委譲は現在のエージェント内で行い、書き込み先を分ける必要がある場合は Worktrunk で別の worktree を作る。
+エージェントに PR レビューを依頼する場合は、Codex で `$pr-review <番号またはURL>` を使う。
 
 OMP のデフォルト設定は `private_dot_omp/agent/private_config.yml` から
 `~/.omp/agent/config.yml` へ共有する。プロファイル固有の認証、モデル設定、履歴、DB は共有しない。
@@ -74,7 +74,7 @@ OMP のデフォルト設定は `private_dot_omp/agent/private_config.yml` か�
 OMP の開発ワークフローは pstack を既定とする。chezmoi は `~/.omp/pstack-models.md` を配布し、
 OMP が導入済みなら `chezmoi apply` 時に `default` と `pxgrid` のそれぞれに、
 未導入の pstack プラグインをインストールする。`pxgrid` の `skills.manualSkills` は
-`default` と同じ値にそろえ、旧ワークフローのスキルは手動呼び出しだけに残す。
+`default` と同じ値にそろえ、プロファイル間の手動スキル設定を統一する。
 
 共有エージェントスキルは `.chezmoitemplates/agent-skills/` で管理し、Codex / OMP 用と
 Claude 用に展開する。明確な依頼は必要な調査の後に実装し、同じ対象・条件の検証結果は

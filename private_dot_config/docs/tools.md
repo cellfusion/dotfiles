@@ -549,16 +549,8 @@ push後にこの本文確認・承認の手順を通す。
 
 ## 技術文章レビュー
 
-`technical-writing-review` は、GitHub の PR 本文・コメント、README、設計説明、手順を
-書く・推敲する・レビューするときに使う。日本語を中心に、可読性、読者に必要な説明、
-構成と図表を3つの読み取り専用サブエージェントで並列に確認し、親が指摘を統合する。
-コード差分の正しさを調べる `pr-review` とは別用途である。
-
-OMP／Codex 向けの `~/.agents/skills` と Claude Code の `~/.config/claude/skills` に、
-同じ本体とレビュー用 references を配る。
-明示的に使いたい場合は「technical-writing-review を使って、この PR 本文を書いて」
-などと依頼する。執筆依頼ではレビュー後の原稿、レビュー依頼では引用付きの指摘を返す。
-スキルの description に執筆時の発動条件を記載しているが、自動選択を常に保証するものではない。
+通常の技術文書と PR 本文の執筆・推敲には `pstack:technical-writing`、日本語表現の推敲には `natural-japanese` を使う。
+独立レビューを明示的に依頼した場合は `technical-writing-review` を使い、可読性・説明・構成と図表を3担当で確認する。
 
 短いコメントに不要な背景や図を要求せず、API 名・条件・否定・元の語調を保持する。
 根拠のない性能値や確認結果は創作せず、確認事項として分離する。図表は理解を助ける場合だけ、
@@ -649,12 +641,11 @@ Android端末にはMoshiを使う。接続元へ認証や履歴を複製しな�
 - メイン作業はdefaultブランチからWorktrunkでworktreeを作り、Herdr workspaceで開く。
 - 同一リポジトリでも OMP のエージェント委譲は `hc run` を使う。
 - 別リポジトリの変更は、そのリポジトリのHerdr workspaceの担当へ依頼する。
-  適合するidle担当を再利用し、いなければ対象workspaceでOMPをno-focus起動する。
+  適合するidle担当を再利用し、いなければ対象workspaceで指定されたエージェント（指定がなければ Codex）をno-focus起動する。
 - 独立対話、ユーザー介入、別CLIエージェントにもHerdrの別paneを使う。
 - 書き込み分離だけならWorktrunkで子worktreeを作り、Herdrには表示しない。
 - worktreeの所有権、統合状態、終了手順は[worktrees.md](worktrees.md)に従う。
 
-`task-routing` と `multi-agent-development` はこの区分を使う。
 エージェントの権限や model 設定を、端末を分けるためだけに変更しない。
 
 `agent-communication` は宛先確認、依頼・質問・補足の受け渡しと返答の照合を担当する。

@@ -34,7 +34,6 @@ tests=(
   test-github-worktree.sh
   test-agent-usage.sh
   test-agent-roles.sh
-  test-timeline-plan-skills.sh
   test-run-tests.sh
 )
 

@@ -17,7 +17,7 @@ requests independent design review. Do not trigger it for a clear local change o
 whose failure is cheap to undo. Never recursively use it to design this skill.
 
 The parent owns the design and final decision. This is a read-only design review, not implementation,
-code review, a full `multi-agent-development` delivery run, or permission to expand scope.
+code review, a full implementation run, or permission to expand scope.
 
 ## Prepare the review packet
 

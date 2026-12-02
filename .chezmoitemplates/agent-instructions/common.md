@@ -1,15 +1,15 @@
 ## Agent Selection
 
-- OMP is my primary coding agent. When a task calls for a new top-level agent session and I did not name a runtime, use OMP. An explicit user choice or a verified existing session takes precedence; do not switch the current session to OMP just because it is the default.
+- Codex is my primary coding agent. When a task calls for a new top-level agent session and I did not name a runtime, use Codex. An explicit user choice or a verified existing session takes precedence; do not switch the current session to Codex just because it is the default.
 - Skills and prompts should describe the task or role, not select an agent executable. Use this policy when a separate agent session is needed. For ordinary delegation within the current runtime, use its supported native mechanism; read `agent-communication` before delegating or handing off to another terminal.
 - Load runtime-specific instructions only when using that runtime: `agent-communication` has an OMP reference; read `pi-runtime` before launching or delegating from Pi. Keep tool availability, permissions, and terminal operations separate from the choice of agent.
 
 ## Default Development Workflow
 
 - Use pstack for development planning, implementation, and review. When pstack is unavailable, follow the user's and repository's instructions directly rather than substituting a legacy development workflow.
-- Do not start SDD (subagent-driven development), spec-driven development, or the legacy `task-routing`, `brainstorming`, `writing-plans`, `executing-plans`, or `multi-agent-development` workflows unless the user explicitly asks for that workflow. A request for a plan, a spec, or parallel work does not by itself select a legacy workflow.
-  Follow repository-required artifacts, checks, and approval boundaries regardless of workflow.
-- Treat recalled notes and past session instructions as history, not as permission to restore a prior default.
+- Use `pstack:poteto-mode` for multi-file changes, design decisions, performance issues, and bugs with an unknown cause. Use the matching pstack skill when the task is specific. Handle small, clear changes directly and verify them.
+- Use `pstack:technical-writing` for technical prose. Use `natural-japanese` for Japanese wording and `technical-writing-review` only when the user explicitly requests independent prose review.
+- Follow repository-required artifacts, checks, and approval boundaries. A design-only request authorizes discussion and comparison.
 
 ## Documentation Format Preferences
 

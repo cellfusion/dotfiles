@@ -38,10 +38,10 @@ herdr tab create --workspace "$WORKSPACE_ID" --cwd "$TARGET_REPO" --label "$TASK
 ```
 
 Read its `.result.root_pane.pane_id`. Confirm the shell is available (no foreground command/editor)
-and start the default OMP with a unique live name, preserving native model/permission defaults:
+and start Codex by default with a unique live name, preserving native model/permission defaults:
 
 ```bash
-herdr agent start "$AGENT_NAME" --kind omp --pane "$PANE_ID" --timeout 120000
+herdr agent start "$AGENT_NAME" --kind codex --pane "$PANE_ID" --timeout 120000
 ```
 
 A different requested agent kind takes precedence. Do not create a worktree for communication alone,
