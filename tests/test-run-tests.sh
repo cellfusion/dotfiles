@@ -28,6 +28,7 @@ expected_names=(
   test-plan-dependency-validate.sh
   test-schemas.sh
   test-distribution.sh
+  test-issue-progress.sh
   test-natural-japanese.sh
   test-install-brewfile.sh
   test-install-scripts.sh

@@ -14,7 +14,7 @@ description: GitHub Issue を渡されたルーターが、状況照会と実装
 
 ## ペインを閉じた後の進捗
 
-登録された案件のIssueでは、次のローカルCLIを使う。以下の `progress` は `python3 ~/.local/share/hermes-secretary/tasks/progress.py` を表す。案件名は登録済みのRexセッション名、URLは照合したIssueを使う。合成試験は一時ディレクトリを `--root` に指定し、サブコマンドの前に `--sample` を付ける。
+登録された案件のIssueでは、次のローカルCLIを使う。以下の `progress` は `python3 ~/.local/share/hermes-secretary/tasks/progress.py` を表す。案件名はその端末の登録名、URLは照合したIssueを使う。別の端末で初めて使う場合は[案件の登録手順](references/setup.md)を参照する。合成試験は一時ディレクトリを `--root` に指定し、サブコマンドの前に `--sample` を付ける。
 
 - **進捗の照会**　`progress list --project 案件 --source IssueのURL` で担当別の最後の報告を読む。報告時刻、根拠、worktree、未回答の質問を示す。worktreeは最後の記録上の場所として示し、そこから再開する際は現在のcheckoutと契約も照合する。現在の稼働は必要なときだけRexで照合する。記録が空なら「担当の進捗記録なし」、取得できなければ「未取得」と伝える。
 - **直接委任**　担当するworktreeごとに、書き込み可能な実装担当が着手時に `progress start --project 案件 --source URL --worktree 絶対パス --role 担当 --summary 要点` を実行する。戻った `work_id` と `revision` を委任元に返し、その作業の続きに使う。書き込み不可の場合は通常の引き継ぎにその旨を含める。
