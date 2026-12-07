@@ -1,0 +1,63 @@
+[apps._default]
+enabled = false
+
+[mcp_servers."node_repl"]
+command = "/usr/bin/false"
+enabled = false
+
+[mcp_servers."computer-use"]
+command = "/usr/bin/false"
+enabled = false
+
+[mcp_servers."cellfusion-knowledge"]
+url = "http://127.0.0.1:1"
+enabled = false
+
+[mcp_servers."hindsight"]
+command = "/usr/bin/false"
+enabled = false
+
+[plugins."_default"]
+enabled = false
+
+[plugins."spreadsheets@openai-primary-runtime"]
+enabled = false
+
+[plugins."sites@openai-bundled"]
+enabled = false
+
+[plugins."template-creator@openai-primary-runtime"]
+enabled = false
+
+[plugins."codex-app-tools@openai-bundled"]
+enabled = false
+
+[plugins."presentations@openai-primary-runtime"]
+enabled = false
+
+[plugins."browser@openai-bundled"]
+enabled = false
+
+[plugins."chrome@openai-bundled"]
+enabled = false
+
+[plugins."pdf@openai-primary-runtime"]
+enabled = false
+
+[plugins."unified-computer-use@openai-bundled"]
+enabled = false
+
+[plugins."visualize@openai-bundled"]
+enabled = false
+
+[plugins."documents@openai-primary-runtime"]
+enabled = false
+
+[plugins."computer-use@openai-bundled"]
+enabled = false
+
+[plugins."pstack@pstack-claude"]
+enabled = false
+
+[agents]
+max_depth = 3

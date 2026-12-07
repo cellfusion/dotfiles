@@ -1,0 +1,28 @@
+name = "development-dispatcher"
+description = "開発依頼受付"
+{{ includeTemplate "codex-secretary/development-dispatcher" . }}
+
+[features]
+shell_tool = false
+apps = false
+plugins = false
+
+[[skills.config]]
+path = "/Users/cellfusion/.agents/skills/create-pr/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "/Users/cellfusion/.agents/skills/finishing-a-development-branch/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "/Users/cellfusion/.agents/skills/role-implement/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "/Users/cellfusion/.agents/skills/role-ui/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "/Users/cellfusion/.agents/skills/hindsight-coding-agent-setup/SKILL.md"
+enabled = false

@@ -1,0 +1,38 @@
+{{ includeTemplate "codex-secretary/task-coordinator" . }}
+sandbox_mode = "read-only"
+approval_policy = "never"
+
+{{ includeTemplate "codex-secretary/readonly-settings" . }}
+[mcp_servers.secretary_tasks]
+command = "/Users/cellfusion/.local/share/hermes-secretary/memory/.venv/bin/python"
+args = ["/Users/cellfusion/.local/share/hermes-secretary/tasks/server.py"]
+enabled_tools = ["task_briefing", "list_local_todos"]
+
+[[skills.config]]
+path = "/Users/cellfusion/.agents/skills/create-pr/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "/Users/cellfusion/.agents/skills/finishing-a-development-branch/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "/Users/cellfusion/.agents/skills/role-implement/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "/Users/cellfusion/.agents/skills/role-ui/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "/Users/cellfusion/.agents/skills/rex/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "/Users/cellfusion/.agents/skills/hindsight-coding-agent-setup/SKILL.md"
+enabled = false
+
+[features]
+apps = false
+plugins = false
+js_repl = false

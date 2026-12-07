@@ -59,21 +59,49 @@ claude() {
 }
 
 codex() {
+  # Open the router for an interactive launch in either configured secretary environment.
+  if [ "$#" -eq 0 ]; then
+    local resolved
+    resolved=$(node "$HOME/.local/share/agent-config/launch-env.js" --family codex) || return $?
+    local entry
+    for entry in "${(@f)resolved}"; do
+      case "$entry" in
+        "env CODEX_HOME $XDG_CONFIG_HOME/codex"|"env CODEX_HOME $XDG_CONFIG_HOME/codex_pxgrid")
+          command agent --family=codex -- --yolo -p request-router
+          return $?
+          ;;
+      esac
+    done
+  fi
+
   if [ "${1-}" = update ]; then
     command codex "$@"
     return $?
   fi
 
-  local arg
+  local arg profile_name=""
+  local expecting_profile=0
   for arg in "$@"; do
+    if (( expecting_profile )); then
+      profile_name=$arg
+      expecting_profile=0
+      continue
+    fi
     case "$arg" in
       --) break ;;
+      -p|--profile) expecting_profile=1 ;;
+      --profile=*) profile_name=${arg#--profile=} ;;
+      -p?*) profile_name=${arg#-p}; profile_name=${profile_name#=} ;;
       --yolo|--dangerously-bypass-approvals-and-sandbox|--approve-for-me|--not-so-yolo|--full-auto|--sandbox|--sandbox=*|-s|-s?*|--ask-for-approval|--ask-for-approval=*|-a|-a?*)
         command agent --family=codex -- "$@"
         return $?
         ;;
     esac
   done
+  if [[ -n "$profile_name" && "$profile_name" != request-router ]]; then
+    command agent --family=codex -- "$@"
+    return $?
+  fi
   command agent --family=codex -- --yolo "$@"
 }
 

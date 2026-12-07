@@ -1,0 +1,34 @@
+{{ includeTemplate "codex-secretary/development-dispatcher" . }}
+sandbox_mode = "read-only"
+approval_policy = "never"
+
+{{ includeTemplate "codex-secretary/readonly-settings" . }}
+[[skills.config]]
+path = "/Users/cellfusion/.agents/skills/create-pr/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "/Users/cellfusion/.agents/skills/finishing-a-development-branch/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "/Users/cellfusion/.agents/skills/role-implement/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "/Users/cellfusion/.agents/skills/role-ui/SKILL.md"
+enabled = false
+
+[mcp_servers.secretary_rex]
+command = "/Users/cellfusion/.local/share/hermes-secretary/memory/.venv/bin/python"
+args = ["/Users/cellfusion/Workspaces/github.com/cellfusion/personal-agent/agents/hermes/rex/server.py"]
+enabled_tools = ["rex_activity", "rex_request_status"]
+
+[[skills.config]]
+path = "/Users/cellfusion/.agents/skills/hindsight-coding-agent-setup/SKILL.md"
+enabled = false
+
+[features]
+apps = false
+plugins = false
+js_repl = false
