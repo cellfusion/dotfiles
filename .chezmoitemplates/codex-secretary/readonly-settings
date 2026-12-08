@@ -57,7 +57,7 @@ enabled = false
 enabled = false
 
 [plugins."pstack@pstack-claude"]
-enabled = false
+enabled = {{ if hasKey . "routerPstack" }}true{{ else }}false{{ end }}
 
 [agents]
 max_depth = 3

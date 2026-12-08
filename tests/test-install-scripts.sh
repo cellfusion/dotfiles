@@ -274,4 +274,50 @@ for invalid in ('pre-start = "echo custom"\n', '[remove]\ndelete-branch = true\n
 PY
 assert_eq "$worktrunk_status" 0 'Worktrunk: preserve private project config and update defaults idempotently'
 
-printf 'SUMMARY %d %d\n' "$TESTS_RUN" "$TESTS_FAILED"
+codex_pstack_template="$CHEZMOI_SOURCE/.chezmoiscripts/run_after_46-codex-pstack.sh.tmpl"
+codex_pstack_default="$(chezmoi execute-template --source "$CHEZMOI_SOURCE" \
+  --config /dev/null --config-format toml < "$codex_pstack_template")"
+assert_eq "$?" 0 'Codex: pstack provisioner renders without private environment data'
+assert_eq "$(printf '%s\n' "$codex_pstack_default" | grep -c '^install_pstack ')" 1 \
+  'Codex: pstack provisioner defaults to one home'
+codex_pstack_s="$(chezmoi execute-template --source "$CHEZMOI_SOURCE" \
+  --config /dev/null --config-format toml \
+  --override-data '{"environments":[{"session":"personal","agents":["codex"]},{"session":"claude-only","agents":["claude"]},{"session":"studio","agents":["claude","codex"]}]}' \
+  < "$codex_pstack_template")"
+assert_eq "$?" 0 'Codex: pstack provisioner renders with synthetic environment data'
+codex() {
+  printf '%s: %s\n' "${CODEX_HOME##*/}" "$*" >&2
+  case "$*" in
+    'plugin marketplace list --json')
+      if [ "${CODEX_HOME##*/}" = codex ]; then
+        printf '%s\n' '{"marketplaces":[]}'
+      else
+        printf '%s\n' '{"marketplaces":[{"name":"pstack-claude"}]}'
+      fi
+      ;;
+    'plugin marketplace add michael-denyer/pstack-claude') ;;
+    'plugin add pstack@pstack-claude')
+      local manifest_dir="$CODEX_HOME/plugins/cache/pstack-claude/pstack/test/.codex-plugin"
+      mkdir -p "$manifest_dir"
+      touch "$manifest_dir/plugin.json"
+      ;;
+    *) return 1 ;;
+  esac
+}
+codex_pstack_calls="$(
+  set -eu
+  XDG_CONFIG_HOME="$(mktemp -d)"
+  export XDG_CONFIG_HOME
+  trap 'rm -rf -- "$XDG_CONFIG_HOME"' EXIT
+  export -f codex
+  printf '%s\n' "$codex_pstack_s" | bash 2>&1
+  printf '%s\n' "$codex_pstack_s" | bash 2>&1
+)"
+assert_eq "$?" 0 'Codex: pstack provisioner completes in both homes'
+assert_eq "$codex_pstack_calls" 'codex: plugin marketplace list --json
+codex: plugin marketplace add michael-denyer/pstack-claude
+codex: plugin add pstack@pstack-claude
+codex_studio: plugin marketplace list --json
+codex_studio: plugin add pstack@pstack-claude' 'Codex: pstack provisioner installs once per configured Codex home'
+
+assert_summary

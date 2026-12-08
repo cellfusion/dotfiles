@@ -61,6 +61,32 @@ assert_contains "$codex" '<!-- over9k:todo -->' '直接起動 Codex: 既存 TODO
 
 claude_link="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.claude/CLAUDE.md")"
 assert_eq "$claude_link" "$HOME/.config/claude/CLAUDE.md" '直接起動 Claude: 管理中の共通指示へリンクする'
+# pstack is available in the router but stays off in the secretary profiles.
+router="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.config/codex/request-router.config.toml")"
+secretary="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.config/codex/executive-secretary.config.toml")"
+pxgrid_router="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.config/codex_pxgrid/request-router.config.toml")"
+assert_eq "$pxgrid_router" '../codex/request-router.config.toml' 'PxGrid: shares the router profile'
+for profile in router secretary; do
+  case "$profile" in
+    router) rendered="$router"; pstack_enabled=True ;;
+    secretary) rendered="$secretary"; pstack_enabled=False ;;
+  esac
+  printf '%s\n' "$rendered" | python3 -c '
+import sys, tomllib
+
+cfg = tomllib.load(sys.stdin.buffer)
+pstack = "pstack@pstack-claude"
+enabled = sys.argv[1] == "True"
+assert cfg["features"]["plugins"] is enabled
+assert cfg["plugins"][pstack]["enabled"] is enabled
+assert not any(value["enabled"] for key, value in cfg["plugins"].items() if key != pstack)
+if enabled:
+    assert cfg["hooks"]["state"][f"{pstack}:hooks/codex-hooks.json:session_start:0:0"]["enabled"] is False
+    assert "pstack:poteto-mode" in cfg["developer_instructions"]
+' "$pstack_enabled"
+  assert_eq "$?" '0' "$profile: loads the intended plugins and keeps pstack routing on demand"
+done
+
 for target in .codex/AGENTS.md .config/opencode/AGENTS.md; do
   assert_eq "$(grep -Fxc "$target" "$CHEZMOI_SOURCE/.chezmoiremove" || true)" \
     "0" "$target: 旧削除指定と競合しない"

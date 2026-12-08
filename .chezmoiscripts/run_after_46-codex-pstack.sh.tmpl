@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -eu
+
+{{ includeTemplate "install/preamble" }}
+
+local_bin_env
+command -v codex >/dev/null 2>&1 || exit 0
+cd "$HOME"
+
+install_pstack() {
+  local codex_home=$1 marketplaces
+  # Codex keeps market and plugin state in each CODEX_HOME.
+  if compgen -G "$codex_home/plugins/cache/pstack-claude/pstack/*/.codex-plugin/plugin.json" >/dev/null; then
+    return
+  fi
+
+  marketplaces=$(CODEX_HOME="$codex_home" codex plugin marketplace list --json)
+  if ! printf '%s\n' "$marketplaces" | jq -e 'any(.marketplaces[]; .name == "pstack-claude")' >/dev/null; then
+    CODEX_HOME="$codex_home" codex plugin marketplace add michael-denyer/pstack-claude
+  fi
+  CODEX_HOME="$codex_home" codex plugin add pstack@pstack-claude
+}
+
+{{- /* Match the first-environment naming in zsh/agent-environments.zsh.tmpl. */}}
+{{- $envs := list (dict "session" "default" "agents" (list "codex")) }}
+{{- if hasKey . "environments" }}{{ $envs = .environments }}{{ end }}
+{{- range $i, $env := $envs }}
+{{- if has "codex" $env.agents }}
+{{- $dir := ternary (printf "codex_%s" $env.session) "codex" (ne $i 0) }}
+install_pstack "$XDG_CONFIG_HOME"/'{{ $dir | replace "'" "'\"'\"'" }}'
+{{- end }}
+{{- end }}

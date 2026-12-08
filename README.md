@@ -76,6 +76,9 @@ OMP が導入済みなら `chezmoi apply` 時に `default` と `pxgrid` のそ�
 未導入の pstack プラグインをインストールする。`pxgrid` の `skills.manualSkills` は
 `default` と同じ値にそろえ、プロファイル間の手動スキル設定を統一する。
 
+Codex が導入済みなら、chezmoi は設定済みの各 Codex 環境に未導入の pstack をインストールする。
+原因調査や複数ファイルにまたがる設計を依頼すると、ルーターが `pstack:poteto-mode` や依頼に合うスキルを使う。
+
 共有エージェントスキルは `.chezmoitemplates/agent-skills/` で管理し、Codex / OMP 用と
 Claude 用に展開する。明確な依頼は必要な調査の後に実装し、同じ対象・条件の検証結果は
 再利用する。ブランチの統合や削除は、依頼された場合だけ実施する。
