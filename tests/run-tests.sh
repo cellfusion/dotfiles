@@ -5,22 +5,15 @@ set -u
 cd "$(dirname "$0")"
 
 tests=(
-  test-mad-task-brief.sh
-  test-mad-plan-parser.sh
-  test-mad-outcome.sh
-  test-mad-route.sh
   test-agent-config-role-catalog.sh
   test-native-agent-defs.sh
   test-agent-environment-routing.sh
   test-agent-family-launch.sh
   test-agent-config-setup.sh
   test-agent-docs-dir.sh
-  test-escalation-policy.sh
-  test-escalation-controller.sh
-  test-plan-dependency-validate.sh
   test-schemas.sh
   test-distribution.sh
-  test-issue-progress.sh
+  test-codex-task-master.sh
   test-natural-japanese.sh
   test-install-brewfile.sh
   test-install-scripts.sh

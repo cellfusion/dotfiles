@@ -1,0 +1,42 @@
+#!/bin/sh
+# Merge Hindsight into the hooks managed by Codex and other integrations.
+set -eu
+
+dist="$HOME/.hindsight/coding-agents/dist"
+if [ ! -f "$dist/codex-sessionstart-hook.js" ] ||
+   [ ! -f "$dist/codex-hook.js" ] ||
+   [ ! -f "$dist/codex-stop-hook.js" ]; then
+  cat
+  exit
+fi
+
+exec node -e '
+const { readFileSync } = require("node:fs");
+const original = readFileSync(0, "utf8");
+const config = original.trim() ? JSON.parse(original) : {};
+const hooks = config.hooks ??= {};
+const hindsightHooks = [
+  ["SessionStart", "codex-sessionstart-hook.js", 30],
+  ["UserPromptSubmit", "codex-hook.js", 30],
+  ["Stop", "codex-stop-hook.js", 60],
+];
+
+let changed = false;
+for (const [event, script, timeout] of hindsightHooks) {
+  const groups = hooks[event] ??= [];
+  if (groups.some(group => group.hooks.some(hook =>
+    hook.command?.includes(".hindsight/coding-agents/dist/" + script)
+  ))) continue;
+
+  groups.push({
+    hooks: [{
+      type: "command",
+      command: "node \"$HOME/.hindsight/coding-agents/dist/" + script + "\"",
+      timeout,
+    }],
+  });
+  changed = true;
+}
+
+process.stdout.write(changed ? JSON.stringify(config, null, 2) + "\n" : original);
+'

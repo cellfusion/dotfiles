@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Task 4 の plan-auditor と task-brief の配布対象を検証する。
+# 現行の配布対象と廃止済みファイルの回収を検証する。
 set -u
 
 TESTS_RUN=0
@@ -24,73 +24,55 @@ assert_contains() {
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 managed="$(chezmoi managed --source "$root" --include=files)" || exit 1
-removed="$(chezmoi managed --source "$root" --include=remove)" || exit 1
+removed="$(chezmoi execute-template --source "$root" < "$root/.chezmoiremove")" || exit 1
 
-assert_contains "$managed" '.agents/agent-defs/prompts/plan-auditor.md' \
-  'plan-auditor prompt を配る'
-assert_contains "$managed" '.agents/agent-defs/schemas/plan-auditor.json' \
-  'plan-auditor schema を配る'
-assert_contains "$managed" '.agents/skills/multi-agent-development/scripts/task-brief' \
-  'task-brief を配る'
-assert_contains "$managed" '.agents/skills/multi-agent-development/scripts/mad-plan-parser.js' \
-  'mad plan parser を配る'
+assert_retired() {
+  local target="$1"
+  TESTS_RUN=$((TESTS_RUN + 1))
+  if grep -Fxq "$target" <<< "$managed"; then
+    fail "$target still distributed"
+  else
+    pass "$target retired"
+  fi
+  TESTS_RUN=$((TESTS_RUN + 1))
+  if grep -Fxq "$target" <<< "$removed"; then
+    pass "remove installed $target"
+  else
+    fail "missing removal for $target"
+  fi
+}
+
 for prefix in .agents .config/claude; do
   for skill in task-routing brainstorming writing-plans executing-plans multi-agent-development; do
-    target="$prefix/skills/$skill/SKILL.md"
-    TESTS_RUN=$((TESTS_RUN + 1))
-    if grep -Fxq "$target" <<< "$managed"; then
-      fail "$target still distributed"
-    else
-      pass "$target retired"
-    fi
-    assert_contains "$removed" "$target" "remove installed $target"
+    assert_retired "$prefix/skills/$skill/SKILL.md"
   done
 done
-assert_contains "$managed" '.agents/agent-defs/prompts/intake-router.md' \
-  'distribute intake-router prompt'
-assert_contains "$managed" '.agents/agent-defs/schemas/intake-router.json' \
-  'distribute intake-router schema'
-assert_contains "$managed" '.config/claude/agents/intake-router.md' \
-  'distribute Claude intake-router agent'
-assert_contains "$managed" '.agents/skills/multi-agent-development/scripts/mad-worktree' \
-  'mad-worktree を配る'
-
-for role in implementer task-reviewer plan-auditor intake-router architectural-implementer escalation-judge re-reviewer final-reviewer spec-author plan-author synthesizer reviewer researcher review-synthesizer; do
-  assert_contains "$managed" ".agents/agent-defs/prompts/$role.md" \
-    "native role: prompts/$role.md を配る"
-  assert_contains "$managed" ".agents/agent-defs/schemas/$role.json" \
-    "native role: schemas/$role.json を配る"
-  assert_contains "$managed" ".config/claude/agents/$role.md" \
-    "Claude native role: agents/$role.md を配る"
-  assert_contains "$managed" ".config/codex/agents/$role.toml" \
-    "Codex native role: agents/$role.toml を配る"
+for role in implementer final-reviewer synthesizer reviewer researcher review-synthesizer; do
+  for target in ".agents/agent-defs/prompts/$role.md" ".agents/agent-defs/schemas/$role.json" \
+    ".config/claude/agents/$role.md" ".config/codex/agents/$role.toml"; do
+    assert_contains "$managed" "$target" "distribute $target"
+  done
 done
-assert_contains "$managed" '.agents/agent-defs/prompts/architectural-implementer.md' \
-  'architectural implementer prompt を配る'
-assert_contains "$managed" '.agents/agent-defs/schemas/architectural-implementer.json' \
-  'architectural implementer schema を配る'
-assert_contains "$managed" '.config/claude/agents/architectural-implementer.md' \
-  'Claude architectural implementer agent を配る'
-assert_contains "$managed" '.agents/agent-defs/prompts/escalation-judge.md' \
-  'escalation judge prompt を配る'
-assert_contains "$managed" '.agents/agent-defs/schemas/escalation-judge.json' \
-  'escalation judge schema を配る'
-assert_contains "$managed" '.agents/skills/multi-agent-development/scripts/escalation-policy' \
-  'escalation policy script を配る'
-assert_contains "$managed" '.agents/skills/multi-agent-development/scripts/mad-outcome-record' \
-  'mad outcome recorder を配る'
-assert_contains "$managed" '.agents/skills/multi-agent-development/scripts/mad-route-record' \
-  'mad route recorder を配る'
-assert_contains "$managed" '.agents/skills/multi-agent-development/scripts/mad-route-summary' \
-  'mad route summary を配る'
-assert_contains "$managed" '.local/share/agent-config/mad-route.js' \
-  'mad route contract を配る'
-assert_contains "$managed" '.agents/skills/multi-agent-development/scripts/mad-escalation-controller' \
-  'mad escalation controller を配る'
-assert_contains "$managed" '.local/share/agent-config/mad-outcome.js' \
-  'mad outcome contract を配る'
-assert_contains "$managed" '.config/claude/agents/escalation-judge.md' \
-  'Claude escalation judge agent を配る'
+
+for role in spec-author plan-author plan-auditor architectural-implementer intake-router escalation-judge task-reviewer re-reviewer; do
+  for target in ".agents/agent-defs/prompts/$role.md" ".agents/agent-defs/schemas/$role.json" \
+    ".config/claude/agents/$role.md" ".config/codex/agents/$role.toml"; do
+    assert_retired "$target"
+  done
+done
+
+for script in escalation-policy mad-escalation-controller mad-outcome-record mad-route-record mad-route-summary \
+  plan-dependency-validate task-brief mad-plan-parser.js; do
+  assert_retired ".agents/skills/multi-agent-development/scripts/$script"
+done
+for script in mad-contract.js mad-outcome.js mad-route.js; do
+  assert_retired ".local/share/agent-config/$script"
+done
+assert_retired '.local/share/hermes-secretary/tasks/progress.py'
+
+for script in mad-worktree review-bundle; do
+  assert_contains "$managed" ".agents/skills/multi-agent-development/scripts/$script" "distribute $script"
+done
 
 for prefix in .agents .config/claude; do
   for file in SKILL.md references/review-criteria.md references/reviewer-prompts.md; do

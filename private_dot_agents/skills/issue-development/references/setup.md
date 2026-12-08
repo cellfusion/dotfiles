@@ -1,24 +1,21 @@
-# 別のMacでIssue進捗を使う
+# CodexからTask Masterを使う
 
-chezmoiを展開すると `~/.local/share/hermes-secretary/tasks/progress.py` が入る。Codexから直接委任した作業の記録・照会にはPython 3、Git、Node.jsと、このdotfilesのCodex契約切り替え設定を使う。Rexとpersonal-agentは任意。Rex経由の依頼記録や、GitHub・看板と統合した朝報には、それぞれのサービスを用意する。
+普段のworktreeで `codex` を起動し、GitHub IssueのURLと実装依頼を渡す。引数付きで始めるなら `codex -p request-router "Issueの実装依頼"` を使う。要件整理やPRDによる分解を先に進めるときは `codex -p design` を使う。どちらも対象リポジトリのworktreeで起動する。
 
-1. そのMacの `~/.local/share/hermes-secretary/tasks/rex-scope.json` に、読み書きを許可する案件名とGitHubリポジトリを登録する。初回は空の一覧が作成される。既存の登録があれば該当項目だけを追加する。APIとフロントが別なら両方を同じ案件に登録できる。
-2. 対象リポジトリのworktreeで普段の `codex` を起動する。進捗ツールは現在の `CODEX_HOME` と、Gitのoriginおよびdotfilesの `launch-env.js` が選んだ契約を照合する。既定またはPxGridのCodex環境を設定して使う。
-3. routerにIssue URLと実装を依頼する。次のセッションで「このIssueはどこまで？」と聞くと、同じ契約・案件の記録が読める。登録情報と進捗データベースは各端末で管理する。別の端末に展開した直後は、その端末で新しく記録した作業が照会対象になる。
+| プロフィール | Task Masterで扱う操作 |
+| --- | --- |
+| `request-router` | タスクの照会、明示したタイトルと説明による登録、担当別のサブタスク、状態や進捗の更新 |
+| `design` | 通常の操作に加え、合意済みPRDの取り込み、必要に応じたタスク案の分解。モデルを使う操作は実行前に人間が承認する |
 
-登録例は次のとおり。
+この構成は Task Master 0.43.1 を使う。Task Masterのタスクが状態の正本になる。GitHub Issueを受入条件の出典とし、実際の実装とレビューはCodexの既存担当が行う。ルーターは同じIssueのタスクを再利用し、担当が分かれる場合は担当範囲をサブタスクで管理する。
 
-```json
-{"sessions":[{"session":"demo","repositories":["example/api","example/front"]}]}
-```
+Task Masterの保存先は `~/.local/share/task-master/projects/` のリポジトリ別ディレクトリに置く。Task Masterの実行用ホームは `~/.local/share/task-master/runtime/` に分け、利用者のTask Master認証と切り離す。同じGitリポジトリのlinked worktreeや既定・PxGridは保存先を共有する。独立したクローンは別の保存先になる。操作はローカルMCPを通す。PRDや他のファイルを扱うときも、現在のworktreeを基準にする。保存先はCodexのシェルからアクセスを制限している。
 
-実際の案件を登録する前に合成データで試せる。二つのコマンドには同じ一時ディレクトリを使う。
+初回はNode.jsとnpmが必要。MCPはバージョンを固定したTask Masterを起動する。最初のツール呼び出しではnpmのパッケージ取得が発生しうる。通常のタスク追加では、Issueから用意したタイトルと説明を明示する。PRD解析やモデルによる分解は、設計用セッションで利用者が使うモデルとデータ送信を確認した上で選ぶ。設計用MCPに限り、ホスト環境で設定したOpenAI・AnthropicのAPIキーまたはCodex環境を利用できる。使うモデルは対象のTask Masterプロジェクトで設定する。PRDから作るタスクは既存の一覧に追記する。生成後に応答が途切れたら、再実行の前に一覧を確認する。採用するタスクだけに `update_task_metadata` でIssue URLを関連づける。設計で一つのIssueに複数タスクを関連づけた場合、実装依頼では対象タスクIDか担当範囲を指定する。
 
-```sh
-trial=$(mktemp -d)
-tool="$HOME/.local/share/hermes-secretary/tasks/progress.py"
-python3 "$tool" --root "$trial" --sample start --project sample \
-  --source https://github.com/example/sample/issues/7 --worktree "$trial" \
-  --role api --summary '合成の動作確認'
-python3 "$tool" --root "$trial" --sample list --project sample
-```
+## 受け入れ確認
+
+1. 同じテストリポジトリの二つのworktreeでルーターを起動し、同じIssueのタスクIDを照会する。
+2. 別々のサブタスクの状態を更新し、両方の更新が残ることを確認する。同じIssueの登録をやり直した場合は同じタスクを返すことを確認する。
+3. Codexを閉じ、新しいセッションでIssueを照会する。保存された報告と実際の稼働状況を区別して返すことを確認する。
+4. 通常起動ではPRD解析ツールが表示されず、`codex -p design` では表示されることを確認する。

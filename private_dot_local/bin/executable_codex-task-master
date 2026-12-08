@@ -1,0 +1,454 @@
+#!/usr/bin/env node
+'use strict';
+
+const {execFileSync, spawn} = require('node:child_process');
+const {createHash} = require('node:crypto');
+const {constants, fstatSync, mkdirSync, mkdtempSync, openSync, closeSync, readSync, realpathSync, rmSync, statSync, writeFileSync} = require('node:fs');
+const {homedir} = require('node:os');
+const {dirname, extname, isAbsolute, join, relative, resolve} = require('node:path');
+const {createInterface} = require('node:readline');
+
+const version = '0.43.1';
+const protocolVersion = '2025-03-26';
+const statuses = ['pending', 'in-progress', 'review', 'done', 'blocked', 'deferred', 'cancelled'];
+const basicTools = ['get_tasks', 'get_task', 'add_task', 'add_subtask', 'set_task_status', 'update_task_metadata'];
+const designTools = [...basicTools, 'parse_prd', 'expand_task'];
+const issuePattern = /^https:\/\/github\.com\/([a-z0-9_.-]+\/[a-z0-9_.-]+)\/issues\/[1-9][0-9]*$/i;
+const remotePattern = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([a-z0-9_.-]+\/[a-z0-9_.-]+?)(?:\.git)?\/?$/i;
+const issueMarker = '<!-- codex-task-master:issue ';
+const issueUrl = {type: 'string', maxLength: 350};
+const maxPrdBytes = 256 * 1024;
+
+const text = maxLength => ({type: 'string', minLength: 1, maxLength});
+const id = {type: 'string', pattern: '^[1-9][0-9]*(?:\\.[1-9][0-9]*)?$'};
+const status = {type: 'string', enum: statuses};
+const numberString = {type: 'string', pattern: '^(?:[1-9]|[1-4][0-9]|50)$'};
+const fields = {title: text(300), description: text(16000), details: text(16000), dependencies: text(200)};
+const progressFields = {
+  assignee: text(120), worktree: text(4096), progress: text(2000),
+  evidence: text(2000), question: text(2000), answer: text(2000),
+};
+
+function tool(name, description, properties, required = [], readOnlyHint = false) {
+  return {
+    name, description,
+    inputSchema: {type: 'object', properties, required, additionalProperties: false},
+    annotations: {readOnlyHint, destructiveHint: false, openWorldHint: name === 'parse_prd' || name === 'expand_task'},
+  };
+}
+
+const tools = new Map([
+  tool('get_tasks', 'List tasks in the current checkout’s Task Master project.', {
+    status, withSubtasks: {type: 'boolean'},
+  }, [], true),
+  tool('get_task', 'Read one task or subtask, including its recorded progress.', {id}, ['id'], true),
+  tool('add_task', 'Create a task from explicit fields. Return an existing matching Issue or task on a retry.', {
+    ...fields, issue: issueUrl, testStrategy: text(10000),
+    priority: {type: 'string', enum: ['high', 'medium', 'low']},
+  }, ['title', 'description']),
+  tool('add_subtask', 'Create a subtask under a parent task. A matching title under that parent returns the existing subtask.', {
+    ...fields, id, status,
+  }, ['id', 'title', 'description']),
+  tool('set_task_status', 'Set a task or subtask status if its current status matches expected_status.', {
+    id, status, expected_status: status,
+  }, ['id', 'status', 'expected_status']),
+  tool('update_task_metadata', 'Record progress without a model call. Pass metadata.revision from the current task, or 0 on the first update.', {
+    id, expected_revision: {type: 'integer', minimum: 0}, issue: issueUrl, ...progressFields,
+  }, ['id', 'expected_revision']),
+  tool('parse_prd', 'Append tasks generated from an approved Markdown or text PRD in this worktree. Uses the configured Task Master model.', {
+    input: text(4096), numTasks: numberString,
+  }, ['input']),
+  tool('expand_task', 'Generate subtasks for a task without forcing replacement. Uses the configured Task Master model.', {
+    id, num: numberString, prompt: text(10000),
+  }, ['id']),
+].map(entry => [entry.name, entry]));
+
+function projectScope() {
+  const git = (...args) => execFileSync('/usr/bin/git', args, {
+    encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: inheritedEnv('development'),
+  }).replace(/\r?\n$/, '');
+  try {
+    const workspace = realpathSync(git('rev-parse', '--show-toplevel'));
+    const common = realpathSync(git('rev-parse', '--path-format=absolute', '--git-common-dir'));
+    const roots = git('-C', workspace, 'worktree', 'list', '--porcelain', '-z')
+      .split('\0').filter(line => line.startsWith('worktree ')).map(line => line.slice(9));
+    const worktrees = roots.flatMap(path => {
+      try { return [realpathSync(path)]; } catch (_) { return []; }
+    });
+    if (!worktrees.includes(workspace)) return null;
+    let repository;
+    try { repository = remotePattern.exec(git('-C', workspace, 'config', '--get', 'remote.origin.url'))?.[1].toLowerCase(); } catch (_) {}
+    const key = createHash('sha256').update(common).digest('hex');
+    return {workspace, worktrees, repository, root: join(realpathSync(homedir()), '.local/share/task-master/projects', key)};
+  } catch (_) {
+    return null;
+  }
+}
+
+function inWorkspace(workspace, input) {
+  const file = realpathSync(resolve(workspace, input));
+  const path = relative(workspace, file);
+  if (!path || path === '..' || path.startsWith('../') || isAbsolute(path) ||
+      !['.md', '.txt'].includes(extname(file).toLowerCase()) || !statSync(file).isFile()) {
+    throw new Error('PRD must be a Markdown or text file inside the current worktree.');
+  }
+  return file;
+}
+
+function snapshotPrd(scope, input) {
+  const source = inWorkspace(scope.workspace, input);
+  const fd = openSync(source, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const before = fstatSync(fd, {bigint: true});
+    const original = statSync(inWorkspace(scope.workspace, source), {bigint: true});
+    if (!before.isFile() || original.dev !== before.dev || original.ino !== before.ino) {
+      throw new Error('The PRD path changed while it was being opened.');
+    }
+    if (before.size > BigInt(maxPrdBytes)) throw new Error('PRD exceeds 256 KiB.');
+    const buffer = Buffer.alloc(maxPrdBytes + 1);
+    let offset = 0;
+    while (offset < buffer.length) {
+      const count = readSync(fd, buffer, offset, buffer.length - offset, null);
+      if (!count) break;
+      offset += count;
+    }
+    if (offset > maxPrdBytes) throw new Error('PRD exceeds 256 KiB.');
+    const after = fstatSync(fd, {bigint: true});
+    if (after.size !== BigInt(offset) || before.size !== after.size ||
+        before.mtimeNs !== after.mtimeNs || before.ctimeNs !== after.ctimeNs) {
+      throw new Error('The PRD changed while it was being read.');
+    }
+    const directory = mkdtempSync(join(scope.root, '.prd-'));
+    const input = join(directory, `requirements${extname(source).toLowerCase()}`);
+    try {
+      writeFileSync(input, buffer.subarray(0, offset), {mode: 0o600, flag: 'wx'});
+      return {directory, input};
+    } catch (error) {
+      rmSync(directory, {recursive: true, force: true});
+      throw error;
+    }
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function validate(name, args, scope) {
+  const schema = tools.get(name).inputSchema;
+  if (!args || typeof args !== 'object' || Array.isArray(args) ||
+      schema.required.some(key => !Object.hasOwn(args, key))) {
+    throw new Error('Task Master tool arguments are incomplete.');
+  }
+  for (const [key, value] of Object.entries(args)) {
+    if (!Object.hasOwn(schema.properties, key)) throw new Error(`Unsupported argument: ${key}`);
+    const rule = schema.properties[key];
+    if (rule.type === 'integer' ? !Number.isSafeInteger(value) || value < rule.minimum :
+        typeof value !== rule.type) throw new Error(`Invalid argument: ${key}`);
+    if (rule.type === 'string' && (
+      !value.trim() || value.length > (rule.maxLength ?? 128) ||
+      (rule.pattern && !new RegExp(rule.pattern).test(value)) ||
+      (rule.enum && !rule.enum.includes(value))
+    )) throw new Error(`Invalid argument: ${key}`);
+  }
+  if (name === 'add_task' && args.description.includes(issueMarker)) {
+    throw new Error('Supply the Issue URL in the issue argument.');
+  }
+  if (args.issue) {
+    const issueRepository = issuePattern.exec(args.issue)?.[1].toLowerCase();
+    if (args.issue !== args.issue.trim() || !issueRepository || issueRepository !== scope.repository) {
+      throw new Error('The GitHub Issue must match this checkout’s origin repository.');
+    }
+  }
+  if (name === 'parse_prd') return {...args, input: inWorkspace(scope.workspace, args.input)};
+  if (args.worktree) {
+    if (!isAbsolute(args.worktree)) throw new Error('Supply an absolute worktree path.');
+    const worktree = realpathSync(args.worktree);
+    if (!scope.worktrees.includes(worktree)) throw new Error('Worktree does not belong to this Task Master project.');
+    return {...args, worktree};
+  }
+  return args;
+}
+
+function prepareProject(root) {
+  const directory = join(root, '.taskmaster/tasks');
+  mkdirSync(directory, {mode: 0o700, recursive: true});
+  if (realpathSync(directory) !== directory) throw new Error('Task Master data directory must be a real path.');
+  const files = [
+    [join(root, '.taskmaster/config.json'), {global: {anonymousTelemetry: false}}],
+    [join(directory, 'tasks.json'), {master: {tasks: [], metadata: {}}}],
+  ];
+  for (const [path, initial] of files) {
+    try {
+      writeFileSync(path, JSON.stringify(initial) + '\n', {mode: 0o600, flag: 'wx'});
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+      try {
+        if (!fstatSync(fd).isFile()) throw new Error('Task Master data must be a regular file.');
+      } finally {
+        closeSync(fd);
+      }
+    }
+  }
+}
+
+function inheritedEnv(mode) {
+  const allowed = ['HOME', 'PATH', 'USER', 'LOGNAME', 'SHELL', 'TMPDIR', 'TMP', 'TEMP', 'LANG', 'LC_ALL'];
+  if (mode === 'design') {
+    allowed.push('CODEX_HOME', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GOOGLE_API_KEY',
+      'OPENROUTER_API_KEY', 'AZURE_OPENAI_API_KEY', 'GROQ_API_KEY', 'PERPLEXITY_API_KEY');
+  }
+  return Object.fromEntries(allowed.filter(key => process.env[key]).map(key => [key, process.env[key]]));
+}
+
+function upstream(root, mode, name) {
+  const home = join(dirname(dirname(root)), 'runtime');
+  mkdirSync(home, {mode: 0o700, recursive: true});
+  if (realpathSync(home) !== home) throw new Error('Task Master runtime home must be a real path.');
+  const modelOperation = name === 'parse_prd' || name === 'expand_task';
+  const env = {
+    ...inheritedEnv(modelOperation ? 'design' : 'development'),
+    HOME: home,
+    TASK_MASTER_TOOLS: [...basicTools.slice(0, -1), 'update_task', 'update_subtask',
+      ...(mode === 'design' ? ['parse_prd', 'expand_task'] : [])].join(','),
+    TASK_MASTER_PROJECT_ROOT: root,
+    TASKMASTER_STORAGE_TYPE: 'file',
+    TASK_MASTER_ALLOW_METADATA_UPDATES: 'true',
+    npm_config_audit: 'false',
+    npm_config_fund: 'false',
+    npm_config_update_notifier: 'false',
+  };
+  const child = spawn('npx', ['--yes', '--prefer-offline', '--package', `task-master-ai@${version}`, 'task-master-mcp'], {
+    cwd: root, env, stdio: ['pipe', 'pipe', 'ignore'], detached: true,
+  });
+  const pending = new Map();
+  let id = 0;
+  function rejectPending(error) {
+    for (const {reject} of pending.values()) reject(error);
+    pending.clear();
+  }
+  child.once('error', rejectPending);
+  child.stdin.on('error', rejectPending);
+  child.once('close', code => rejectPending(new Error(`Task Master disconnected (exit ${code ?? 'unknown'}).`)));
+  createInterface({input: child.stdout}).on('line', line => {
+    let response;
+    try { response = JSON.parse(line); } catch (_) { return; }
+    const waiter = pending.get(response.id);
+    if (!waiter) return;
+    pending.delete(response.id);
+    if (response.error) waiter.reject(new Error(response.error.message));
+    else waiter.resolve(response.result);
+  });
+  function send(message) {
+    child.stdin.write(JSON.stringify({jsonrpc: '2.0', ...message}) + '\n');
+  }
+  function request(method, params) {
+    const requestId = ++id;
+    return new Promise((resolve, reject) => {
+      pending.set(requestId, {resolve, reject});
+      send({id: requestId, method, params});
+    });
+  }
+  const timeout = setTimeout(() => {
+    try { if (child.pid) process.kill(-child.pid, 'SIGKILL'); } catch (_) {}
+    rejectPending(new Error('Task Master timed out.'));
+  }, mode === 'design' ? 240000 : 90000);
+  return {
+    async initialize() {
+      await request('initialize', {protocolVersion, capabilities: {}, clientInfo: {name: 'codex-task-master', version: '1.0.0'}});
+      send({method: 'notifications/initialized'});
+    },
+    call(name, args) {
+      return request('tools/call', {name, arguments: {...args, projectRoot: root, tag: 'master'}});
+    },
+    async close() {
+      if (child.exitCode !== null || child.signalCode !== null || !child.pid) clearTimeout(timeout);
+      else {
+        child.stdin.end();
+        await new Promise(resolve => child.once('close', resolve));
+        clearTimeout(timeout);
+      }
+    },
+  };
+}
+
+function resultData(result) {
+  if (result?.isError) throw new Error(result.content?.find(item => item.type === 'text')?.text || 'Task Master returned an error.');
+  if (result?.structuredContent) return result.structuredContent.data ?? result.structuredContent;
+  const content = result?.content?.find(item => item.type === 'text');
+  if (!content) throw new Error('Task Master returned no data.');
+  const data = JSON.parse(content.text);
+  return data.data ?? data;
+}
+
+function foundTask(data) {
+  const task = data?.task ?? data?.tasks ?? data;
+  return Array.isArray(task) ? task[0] : task;
+}
+
+function existingResult(task) {
+  return {content: [{type: 'text', text: JSON.stringify({data: {existing: true, taskId: task.id, task}})}]};
+}
+
+async function dispatch(name, args, backend) {
+  if (name === 'add_task') {
+    const {issue, ...fields} = args;
+    const repositoryIssue = issue?.toLowerCase();
+    const marker = repositoryIssue && `${issueMarker}${repositoryIssue} -->`;
+    const tasks = resultData(await backend.call('get_tasks', {})).tasks;
+    if (!Array.isArray(tasks)) throw new Error('Task Master returned no task list.');
+    const matches = tasks.filter(task => marker
+      ? task.metadata?.issue === repositoryIssue || task.description?.endsWith(marker)
+      : task.title === fields.title && task.description === fields.description && (task.details ?? '') === (fields.details ?? ''));
+    if (matches.length > 1) throw new Error('Several tasks already match; select the appropriate task.');
+    if (matches.length) return existingResult(matches[0]);
+    if (marker) fields.description = `${fields.description.trimEnd()}\n\n${marker}`;
+    return backend.call(name, fields);
+  }
+  if (name === 'add_subtask') {
+    if (args.id.includes('.')) throw new Error('Subtasks require a top-level parent task.');
+    const parent = foundTask(resultData(await backend.call('get_task', {id: args.id})));
+    const existing = parent?.subtasks?.find(task => task.title === args.title);
+    if (existing) return existingResult({...existing, id: `${args.id}.${existing.id}`});
+    return backend.call(name, {...args, skipGenerate: true});
+  }
+  if (name === 'set_task_status') {
+    const {id, status, expected_status} = args;
+    const task = foundTask(resultData(await backend.call('get_task', {id})));
+    if (!task?.status) throw new Error('Task Master returned no task status.');
+    if (task.status === status) return existingResult(task);
+    if (task.status !== expected_status) throw new Error(`Stale task status; refresh the task (current status: ${task.status}).`);
+    return backend.call(name, {id, status});
+  }
+  if (name === 'update_task_metadata') {
+    const {id, expected_revision: expected, ...patch} = args;
+    if (!Object.keys(patch).length) throw new Error('Provide at least one progress field.');
+    const task = foundTask(resultData(await backend.call('get_task', {id})));
+    if (!task?.id) throw new Error('Task Master returned no task.');
+    if (!id.includes('.') && (task.status === 'done' || task.status === 'completed')) {
+      throw new Error('Task Master does not update metadata on a completed task.');
+    }
+    const current = task.metadata?.revision ?? 0;
+    if (current !== expected) throw new Error(`Stale task metadata; refresh the task (current revision: ${current}).`);
+    if (patch.answer && (!task.metadata?.question || task.metadata.answer || patch.question)) {
+      throw new Error('An answer requires the current unanswered question.');
+    }
+    if (patch.question) patch.answer = null;
+    if (patch.issue) {
+      if (id.includes('.')) throw new Error('Associate the Issue with the parent task.');
+      patch.issue = patch.issue.toLowerCase();
+      const linkedIssue = task.metadata?.issue ?? task.description?.split(issueMarker).at(1)?.split(' -->')[0];
+      if (linkedIssue && linkedIssue !== patch.issue) throw new Error('This task already belongs to another Issue.');
+    }
+    const metadata = JSON.stringify({...patch, revision: expected + 1, updated_at: new Date().toISOString()});
+    const result = await backend.call(id.includes('.') ? 'update_subtask' : 'update_task', {id, metadata});
+    if (resultData(result)?.updated === false) throw new Error('Task Master did not save the progress update.');
+    return result;
+  }
+  if (name === 'parse_prd') return backend.call(name, {...args, append: true, force: false});
+  if (name === 'expand_task') return backend.call(name, {...args, force: false});
+  return backend.call(name, args);
+}
+
+async function runLocked(mode, scope) {
+  const chunks = [];
+  for await (const chunk of process.stdin) chunks.push(chunk);
+  const {name, args} = JSON.parse(Buffer.concat(chunks));
+  if (!(mode === 'design' ? designTools : basicTools).includes(name)) throw new Error('Task Master tool is unavailable.');
+  const parameters = validate(name, args, scope);
+  prepareProject(scope.root);
+  const snapshot = name === 'parse_prd' ? snapshotPrd(scope, parameters.input) : null;
+  try {
+    const backend = upstream(scope.root, mode, name);
+    try {
+      await backend.initialize();
+      const result = await dispatch(name, snapshot ? {...parameters, input: snapshot.input} : parameters, backend);
+      process.stdout.write(JSON.stringify(result) + '\n');
+    } finally {
+      await backend.close();
+    }
+  } finally {
+    if (snapshot) rmSync(snapshot.directory, {recursive: true, force: true});
+  }
+}
+
+function lockedCall(mode, scope, name, args) {
+  mkdirSync(scope.root, {mode: 0o700, recursive: true});
+  if (realpathSync(scope.root) !== scope.root) throw new Error('Task Master project directory must be a real path.');
+  const lock = join(scope.root, '.lock');
+  const fd = openSync(lock, constants.O_CREAT | constants.O_NOFOLLOW | constants.O_RDWR | constants.O_NONBLOCK, 0o600);
+  try {
+    if (!fstatSync(fd).isFile()) throw new Error('Task Master lock must be a regular file.');
+  } finally {
+    closeSync(fd);
+  }
+  return new Promise((resolve, reject) => {
+    const child = spawn('/usr/bin/lockf', [
+      '-ksn', '-t', '30', lock, process.execPath, __filename, mode, '--locked',
+    ], {env: inheritedEnv(mode), stdio: ['pipe', 'pipe', 'pipe']});
+    child.once('error', reject);
+    child.stdin.on('error', reject);
+    const chunks = [];
+    const errors = [];
+    child.stdout.on('data', chunk => chunks.push(chunk));
+    child.stderr.on('data', chunk => errors.push(chunk));
+    child.once('close', code => {
+      if (code === 75) reject(new Error('Task Master is busy; retry after the current operation.'));
+      else if (code !== 0) reject(new Error(Buffer.concat(errors).toString().trim() || `Task Master adapter exited ${code}.`));
+      else {
+        try { resolve(JSON.parse(Buffer.concat(chunks))); } catch (_) { reject(new Error('Task Master returned no valid result.')); }
+      }
+    });
+    child.stdin.end(JSON.stringify({name, args}));
+  });
+}
+
+function reply(id, result) {
+  process.stdout.write(JSON.stringify({jsonrpc: '2.0', id, ...result}) + '\n');
+}
+
+function serve(mode, scope) {
+  const allowed = !scope ? [] : mode === 'design' ? designTools : basicTools;
+  createInterface({input: process.stdin}).on('line', async line => {
+    let request;
+    try { request = JSON.parse(line); } catch (_) {
+      reply(null, {error: {code: -32700, message: 'Invalid JSON.'}});
+      return;
+    }
+    if (!request || !Object.hasOwn(request, 'id')) return;
+    const {id, method, params} = request;
+    if (method === 'initialize') {
+      reply(id, {result: {
+        protocolVersion: ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'].includes(params?.protocolVersion)
+          ? params.protocolVersion : protocolVersion,
+        capabilities: {tools: {}},
+        serverInfo: {name: 'codex-task-master', version: '1.0.0'},
+      }});
+    } else if (method === 'ping') reply(id, {result: {}});
+    else if (method === 'tools/list') reply(id, {result: {tools: allowed.map(name => tools.get(name))}});
+    else if (method === 'tools/call') {
+      try {
+        if (!allowed.includes(params?.name)) throw new Error('Task Master tool is unavailable in this session.');
+        const args = params.arguments ?? {};
+        validate(params.name, args, scope);
+        reply(id, {result: await lockedCall(mode, scope, params.name, args)});
+      } catch (error) {
+        reply(id, {result: {isError: true, content: [{type: 'text', text: error.message}]}});
+      }
+    } else reply(id, {error: {code: -32601, message: 'Method not found.'}});
+  });
+}
+
+const [, , mode, internal] = process.argv;
+if (!['development', 'design'].includes(mode) || (internal && internal !== '--locked')) {
+  console.error('Usage: codex-task-master development|design');
+  process.exitCode = 2;
+} else {
+  const scope = projectScope();
+  if (internal) {
+    if (!scope) process.exitCode = 1;
+    else runLocked(mode, scope).catch(error => {
+      console.error(error.message);
+      process.exitCode = 1;
+    });
+  } else serve(mode, scope);
+}

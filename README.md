@@ -87,6 +87,22 @@ Claude 用に展開する。明確な依頼は必要な調査の後に実装し�
 レビューできる。未コミットの対象はファイル単位で指定し、無関係な変更を含むファイルは
 分離できるまで選ばない。作業ツリーのレビューのためにコミットする必要はない。
 
+## Codexの秘書と専門担当
+
+案件のworktreeで引数なしの `codex` を実行すると、既定・PxGridのどちらでも `request-router` が窓口になる。「この変更をQAして」「前回どこまで進んだ？」のように依頼すると、ルーターが対象と期待する結果を整理して担当を選ぶ。担当を決めて始めたい場合は、例えば `codex -p qa` で直接起動できる。
+
+| 依頼 | 担当と使う情報 |
+|---|---|
+| 「今日、何から始める？」 | `$morning-brief`。統括秘書（`executive-secretary`）がタスク担当（`task-coordinator`）に一度集計を依頼し、最大3件に理由・出典・最初の一手を添える。 |
+| 「いま誰が何をしている？」 | 開発依頼受付（`development-dispatcher`）が `$secretary-parallel-work` でRexのペイン・worktree・依頼IDを照合する。状態照会だけで新しい依頼を送らない。 |
+| 「この判断をした経緯は？」 | 案件履歴担当（`project-historian`）が許可されたHindsightの記憶を調べ、元の案件と出典を返す。 |
+| 「今日はここまで」 | 手動の `$end-of-day`。タスク担当がその日の朝の選定と現在の状態を照合し、持ち越しと翌朝の再開先を返す。 |
+| 「この画面をQAして」 | `qa` がブラウザなら `$qa-web`、インストールするアプリなら `$qa-mobile` を使い、対象worktreeの開発手順で検証する。 |
+
+横断朝報は平日9時（日本時間）に、macOSのlaunchdからRexの `personal-agent` セッションに新しいCodexを起動し、手動と同じ `$morning-brief` を渡す。案件の実装は各worktreeで続ける。ルーターは開発用のサンドボックスとAuto-reviewで起動する。Issueタスクと進捗はTask Masterへ記録し、PRDからタスク案を作るときは `codex -p design` を使う。担当に渡す作業範囲、案件データの共有、外部送信の可否は依頼ごとに扱う。
+
+Task Masterの使い方は[Issue開発のセットアップ](private_dot_agents/skills/issue-development/references/setup.md)を参照。権限の切り替え、linked worktree、動作確認は[Codex CLIの権限設定](private_dot_config/docs/codex-permissions.md)を参照。設計意図は[協業構成のADR](private_dot_config/docs/adr/0002-codex-agent-collaboration.md)、変更箇所と検証手順は[リポジトリのエージェント向け指示](AGENTS.md)を参照。
+
 ## Documentation
 
 - [Keybindings Cheat Sheet](private_dot_config/docs/keybindings.md) —

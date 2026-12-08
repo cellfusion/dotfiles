@@ -1,0 +1,19 @@
+default_permissions = "development"
+approval_policy = "on-request"
+approvals_reviewer = "user"
+developer_instructions = """
+設計相談の専用セッション。コード実装は利用者から別に依頼された場合に限る。設計案を比較するときは pstack:architect、必要に応じて pstack:poteto-mode を使う。まず目的、制約、受入条件を確認する。PRDが必要な案件では、合意した要件をセッションのworktree内の文書にまとめる。
+
+Task Masterへの登録が依頼範囲に含まれ、仕様と分解方針が合意された段階で、既に分解済みのタスクは明示的に登録する。PRDからタスク案を作る必要がある場合だけ parse_prd を使い、既存タスクの扱いとモデルへのデータ送信の可否を先に確認する。Issueから始めた設計では、採用する最上位タスクにだけ update_task_metadata の issue で正規のIssue URLを関連づける。設計相談から実装開始や外部環境の変更へ進むときは、利用者の明示した依頼範囲を確認する。
+"""
+
+[features]
+plugins = true
+
+[plugins."pstack@pstack-claude"]
+enabled = true
+
+[hooks.state."pstack@pstack-claude:hooks/codex-hooks.json:session_start:0:0"]
+enabled = false
+
+{{ includeTemplate "codex-task-master.toml" (dict "root" . "mode" "design") }}

@@ -9,7 +9,7 @@ const candidates = [
 ]
 const share = candidates.find((directory) => fs.existsSync(path.join(directory, 'config-validator.js'))) || candidates[0]
 const { validateConfig, ConfigError } = require(path.join(share, 'config-validator.js'))
-const { setupDirectories } = require(path.join(share, 'directory-setup.js'))
+const { setupDirectories, secondaryRoots } = require(path.join(share, 'directory-setup.js'))
 
 function absolutePath(value, label) {
   if (typeof value !== 'string' || !path.isAbsolute(value)) throw new ConfigError(`${label}: absolute path is required`)
@@ -24,13 +24,18 @@ function main(argv) {
     input = absolutePath(argv[1], '--input')
     argv = argv.slice(2)
   }
-  if (argv.length !== 1 || !['validate', 'setup'].includes(argv[0])) {
-    throw new ConfigError('usage: agent-config [--input <absolute-path>] validate|setup')
+  if (argv.length !== 1 || !['validate', 'setup', 'codex-secondary-dirs'].includes(argv[0])) {
+    throw new ConfigError('usage: agent-config [--input <absolute-path>] validate|setup|codex-secondary-dirs')
   }
   input = input || path.join(configHome(), 'chezmoi', 'agent-config.json')
   const { config } = validateConfig(fs.readFileSync(input, 'utf8'))
   if (argv[0] === 'setup') {
-    setupDirectories(config, { xdgConfigHome: configHome(), defaultEnvironment: config.defaults.environment })
+    const codexProfiles = JSON.parse(process.env.CHEZMOI_CODEX_PROFILES || '[]')
+    setupDirectories(config, { xdgConfigHome: configHome(), defaultEnvironment: config.defaults.environment, codexProfiles })
+  } else if (argv[0] === 'codex-secondary-dirs') {
+    for (const directory of secondaryRoots(config, 'codex', configHome(), config.defaults.environment)) {
+      process.stdout.write(directory + '\n')
+    }
   }
   return 0
 }

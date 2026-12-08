@@ -1,1 +1,7 @@
+#!/usr/bin/env bash
+set -o pipefail
+(
 {{ includeTemplate "codex-config.sh" . }}
+) | (
+{{ includeTemplate "codex-permissions.sh" . }}
+)

@@ -15,7 +15,7 @@ mise_s="$(render_script run_onchange_after_30-mise.sh.tmpl)"
 ai_s="$(render_script run_onchange_after_40-ai-clis.sh.tmpl)"
 cargo_s="$(render_script run_onchange_after_60-cargo.sh.tmpl)"
 macos_s="$(render_script run_onchange_after_70-macos-services.sh.tmpl)"
-agent_env_s="$(render_script run_onchange_after_90-agent-envs.sh.tmpl)"
+agent_env_s="$(render_script run_after_90-agent-envs.sh.tmpl)"
 
 # --- 全スクリプト共通 ---
 for pair in "homebrew:$homebrew_s" "brew:$brew_s" "runtimes:$runtimes_s" "mise:$mise_s" \

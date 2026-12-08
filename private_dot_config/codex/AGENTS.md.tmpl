@@ -6,6 +6,8 @@
 - No unnecessary pleasantries, filler, or unsolicited summaries. Ask clarifying questions only when necessary to confirm objectives or choose between consequential outcomes.
 - Keep explanations of code changes to 1 line or fewer; provide rationale only when asked.
 
+{{ includeTemplate "agent-instructions/codex-execution.md" . }}
+
 ## Conventional Commits
 
 Format: `<type>: <description>`. Scope is optional (`feat(auth): add login endpoint`).
@@ -37,10 +39,9 @@ In code mode, MCP tools do not appear in the standard tool listing. Invoke them 
 - Define internal terminology and acronyms in a single sentence at first occurrence.
 - Explicitly distinguish `Verified Facts`, `Constraints`, `Proposals`, and `Unconfirmed Items`. Never treat proposals as decided.
 - Never interpret recommendations, urgency, silence, or implicit consent as approval for design choices or external operations.
-- If an undecided choice exists and guessing alters behavior, external impact, or reversibility, present options with impact and risk, asking exactly one question. Halt design changes, child agent launches, external endpoint calls, applies, commits, or deletions until answered.
-- When child agents ask questions, forward questions, options, and reasons to user verbatim; parent must not choose on their behalf.
-- Before tools or external actions, state once: `What to do / Why needed / What changes / What does not change`.
-- In progress updates, state current phase, blockers, changes made, and next decision maker.
-- In completion reports, separate completed, verified, unverified, open items, modified files, and commits.
+- Pass on a subagent's question when only the user can resolve it. Include the options and impact that matter to their decision.
+- Before the first tool call or external action, briefly state the purpose and scope of the work.
+- In progress updates, report meaningful progress and blockers. Name who needs to act when a decision is pending.
+- In completion reports, state the outcome and verification. Include remaining work, modified files, and commits when relevant.
 
 {{ includeTemplate "agent-skills/_workflow-table.md" (merge (dict "tool" "codex") .) }}

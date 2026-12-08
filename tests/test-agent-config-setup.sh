@@ -18,7 +18,8 @@ const configHome = path.join(home, '.config')
 const input = path.join(configHome, 'chezmoi/agent-config.json')
 function run(args) {
   return spawnSync(process.execPath, [command, ...args], {
-    env: { ...process.env, HOME: home, XDG_CONFIG_HOME: configHome }, encoding: 'utf8',
+    env: { ...process.env, HOME: home, XDG_CONFIG_HOME: configHome,
+      CHEZMOI_CODEX_PROFILES: JSON.stringify(['request-router.config.toml', 'design.config.toml']) }, encoding: 'utf8',
   })
 }
 function succeeds(args) {
@@ -50,6 +51,9 @@ try {
       fs.writeFileSync(path.join(configHome, `${family}_lab`, entry), 'private mutable state\n', { mode: 0o600 })
     }
   }
+  for (const profile of ['request-router', 'design', 'personal']) {
+    fs.writeFileSync(path.join(configHome, 'codex', `${profile}.config.toml`), 'profile\n')
+  }
   succeeds(['--input', input, 'setup'])
   succeeds(['setup'])
   for (const [family, provider] of Object.entries(value.providers)) {
@@ -79,6 +83,22 @@ try {
   third.environments.third = { providers: ['claude', 'codex'] }
   fs.writeFileSync(input, JSON.stringify(third))
   succeeds(['setup'])
+  for (const environment of ['lab', 'third']) {
+    for (const profile of ['request-router', 'design']) {
+      const name = `${profile}.config.toml`
+      if (fs.readlinkSync(path.join(configHome, `codex_${environment}`, name)) !== path.join('..', 'codex', name)) {
+        throw new Error('managed Codex profile was not shared')
+      }
+    }
+    if (fs.existsSync(path.join(configHome, `codex_${environment}`, 'personal.config.toml'))) {
+      throw new Error('unmanaged Codex profile was shared')
+    }
+  }
+  const secondary = run(['codex-secondary-dirs'])
+  if (secondary.status !== 0 ||
+      secondary.stdout.trim().split('\n').sort().join(',') !== ['lab','third'].map(n => path.join(configHome, `codex_${n}`)).join(',')) {
+    throw new Error('Codex secondary roots do not match configured environments')
+  }
   if ((fs.statSync(path.join(configHome, 'claude_third')).mode & 0o777) !== 0o700) throw new Error('new directory is not private')
   for (const args of [['resolve'], ['write-paseo'], ['prune-paseo-profiles'], ['--paseo-config', input, 'validate'], ['--input', 'relative', 'validate']]) {
     if (run(args).status !== 2) throw new Error(`obsolete/invalid CLI accepted: ${args.join(' ')}`)

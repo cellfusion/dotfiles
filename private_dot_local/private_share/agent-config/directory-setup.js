@@ -103,6 +103,14 @@ function addParentDirectories(root, parent, directories, label) {
   for (const directory of missing.reverse()) directories.add(directory)
 }
 
+function secondaryRoots(config, family, xdgConfigHome, defaultEnvironment) {
+  const setup = config.providers[family]?.setup
+  if (!setup) return []
+  return Object.entries(config.environments)
+    .filter(([name, entry]) => name !== defaultEnvironment && entry.providers.includes(family))
+    .map(([name]) => expandDirectoryPattern(setup.directoryPattern.nonPrimary, xdgConfigHome, name, family))
+}
+
 function planSetup(config, options) {
   if (!isObject(config) || !isObject(config.providers) || !isObject(config.environments)) {
     fail('agent config: shape が不正である')
@@ -113,6 +121,10 @@ function planSetup(config, options) {
   if (!Object.prototype.hasOwnProperty.call(config.environments, defaultEnvironment)) {
     fail(`defaultEnvironment ${defaultEnvironment}: 正本にない`)
   }
+
+  const codexProfiles = options.codexProfiles ?? []
+  if (!Array.isArray(codexProfiles) || codexProfiles.some(name => typeof name !== 'string' ||
+      !/^[a-z][a-z0-9_-]*\.config\.toml$/.test(name))) fail('Codex shared profiles are invalid')
 
   const directories = new Set()
   const links = []
@@ -139,7 +151,8 @@ function planSetup(config, options) {
       )
       if (!validateRoot(root, `provider family ${family}/${environment}: root`)) directories.add(root)
 
-      for (const relative of setup.symlinks) {
+      const shared = family === 'codex' ? [...setup.symlinks, ...codexProfiles] : setup.symlinks
+      for (const relative of shared) {
         const source = path.resolve(primary, relative)
         const sourceRelative = path.relative(primary, source)
         if (sourceRelative === '..' || sourceRelative.startsWith(`..${path.sep}`) || path.isAbsolute(sourceRelative)) {
@@ -223,4 +236,4 @@ function setupDirectories(config, options) {
   for (const link of plan.links) createRelativeLink(link)
 }
 
-module.exports = { setupDirectories, expandDirectoryPattern }
+module.exports = { secondaryRoots, setupDirectories, expandDirectoryPattern }

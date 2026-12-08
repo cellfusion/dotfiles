@@ -59,13 +59,38 @@ done
 codex="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.codex/AGENTS.md")"
 assert_contains "$codex" '<!-- over9k:todo -->' '直接起動 Codex: 既存 TODO 指示を保持する'
 
+codex_execution="$(render_template 'agent-instructions/codex-execution.md' codex)"
+assert_eq "$?" "0" 'Codex: 共通の実行指示を展開できる'
+for target in .config/codex/AGENTS.md .codex/AGENTS.md; do
+  rendered="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/$target")"
+  assert_eq "$(printf '%s\n' "$rendered" | grep -c '^## Task execution$')" \
+    "1" "$target: 実行指示の見出しを一度だけ含む"
+  assert_contains "$rendered" "$codex_execution" "$target: 共通の実行指示を含む"
+done
+
+# Issue development makes Task Master available under Auto; design adds PRD operations.
+for profile in request-router design; do
+  rendered="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.config/codex/$profile.config.toml")"
+  assert_eq "$?" "0" "Codex $profile: プロフィールを展開する"
+  assert_contains "$rendered" 'default_permissions = "development"' "Codex $profile: 開発サンドボックスを選ぶ"
+  assert_contains "$rendered" '[mcp_servers.task_master]' "Codex $profile: Task Masterを設定する"
+  if [ "$profile" = request-router ]; then
+    assert_contains "$rendered" 'approvals_reviewer = "auto_review"' 'Codex router: Auto-review を選ぶ'
+    assert_contains "$rendered" 'args = ["development"]' 'Codex router: 通常開発の操作を選ぶ'
+    assert_not_contains "$rendered" '[mcp_servers.task_master.tools.parse_prd]' 'Codex router: PRD解析を公開しない'
+  else
+    assert_contains "$rendered" 'approvals_reviewer = "user"' 'Codex design: モデルを使う操作は人間の確認へ回す'
+    assert_contains "$rendered" 'args = ["design"]' 'Codex design: 設計の操作を選ぶ'
+    assert_contains "$rendered" '[mcp_servers.task_master.tools.parse_prd]' 'Codex design: PRD解析に追加のレビューを設定する'
+  fi
+done
+
 claude_link="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.claude/CLAUDE.md")"
 assert_eq "$claude_link" "$HOME/.config/claude/CLAUDE.md" '直接起動 Claude: 管理中の共通指示へリンクする'
+
 # pstack is available in the router but stays off in the secretary profiles.
 router="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.config/codex/request-router.config.toml")"
 secretary="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.config/codex/executive-secretary.config.toml")"
-pxgrid_router="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.config/codex_pxgrid/request-router.config.toml")"
-assert_eq "$pxgrid_router" '../codex/request-router.config.toml' 'PxGrid: shares the router profile'
 for profile in router secretary; do
   case "$profile" in
     router) rendered="$router"; pstack_enabled=True ;;

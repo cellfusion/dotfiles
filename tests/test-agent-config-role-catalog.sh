@@ -14,15 +14,7 @@ const { validateConfig } = require(path.join(source, 'private_dot_local/private_
 const config = validateConfig(fs.readFileSync(configPath, 'utf8')).config
 const requiredRoles = [
   'implementer',
-  'task-reviewer',
-  'plan-auditor',
-  'intake-router',
-  'architectural-implementer',
-  'escalation-judge',
-  're-reviewer',
   'final-reviewer',
-  'spec-author',
-  'plan-author',
   'synthesizer',
   'reviewer',
   'researcher',

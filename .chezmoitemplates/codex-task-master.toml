@@ -1,0 +1,15 @@
+[mcp_servers.task_master]
+command = {{ printf "%s/.local/bin/codex-task-master" .root.chezmoi.homeDir | toJson }}
+args = [{{ .mode | toJson }}]
+startup_timeout_sec = 45
+tool_timeout_sec = {{ if eq .mode "design" }}300{{ else }}150{{ end }}
+{{ if eq .mode "design" }}env_vars = ["CODEX_HOME", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"]{{ end }}
+# Routine operations are constrained by the local adapter.
+default_tools_approval_mode = "approve"
+{{ if eq .mode "design" }}
+[mcp_servers.task_master.tools.parse_prd]
+approval_mode = "prompt"
+
+[mcp_servers.task_master.tools.expand_task]
+approval_mode = "prompt"
+{{ end }}

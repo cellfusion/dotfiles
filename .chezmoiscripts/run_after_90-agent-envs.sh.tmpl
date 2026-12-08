@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Validate the retained environment configuration and set up shared Claude/Codex files.
+#
+# manifest hash: {{ list
+    (include "private_dot_local/private_share/agent-config/config-validator.js")
+    (include "private_dot_local/private_share/agent-config/directory-setup.js")
+    (include "private_dot_local/private_share/agent-config/agent-config.schema.json")
+    (include "private_dot_local/bin/executable_agent-config")
+    | join "" | sha256sum }}
+set -eu
+
+{{ includeTemplate "install/preamble" }}
+
+local_bin_env
+
+input="$XDG_CONFIG_HOME/chezmoi/agent-config.json"
+
+[ -f "$input" ] || exit 0
+
+{{- $profiles := list }}
+{{- range glob (printf "%s/private_dot_config/codex/private_*.config.toml*" .chezmoi.sourceDir) }}
+{{- $profile := base . | trimPrefix "private_" | trimSuffix ".tmpl" }}
+{{- if regexMatch "^[a-z][a-z0-9_-]*[.]config[.]toml$" $profile }}
+{{- $profiles = append $profiles $profile }}
+{{- end }}
+{{- end }}
+export CHEZMOI_CODEX_PROFILES='{{ $profiles | toJson }}'
+
+if command -v mise >/dev/null 2>&1; then
+  agent_config=(mise exec -- agent-config --input "$input")
+  node_command=(mise exec -- node)
+else
+  agent_config=(agent-config --input "$input")
+  node_command=(node)
+fi
+"${agent_config[@]}" setup
+
+refresh_config() (
+{{ includeTemplate "codex-secondary-config.sh" . }}
+)
+refresh_hooks() (
+{{ includeTemplate "codex-secondary-hooks.sh" . }}
+)
+
+umask 077
+tmp=""
+trap 'if [ -n "$tmp" ]; then rm -f -- "$tmp"; fi' EXIT
+
+refresh_file() {
+  local file=$1 transform=$2 input=/dev/null
+  if [ -L "$file" ] || { [ -e "$file" ] && [ ! -f "$file" ]; }; then
+    die "unsafe Codex settings path: $file"
+  fi
+  if [ -f "$file" ]; then input=$file; fi
+  tmp=$(mktemp "$file.chezmoi.XXXXXX")
+  "$transform" < "$input" > "$tmp"
+  if [ "$input" != /dev/null ] && cmp -s "$input" "$tmp"; then
+    rm -f -- "$tmp"
+  elif [ -s "$tmp" ]; then
+    mv -f -- "$tmp" "$file"
+  else
+    rm -f -- "$tmp"
+  fi
+  tmp=""
+}
+
+codex_dirs=$("${agent_config[@]}" codex-secondary-dirs)
+while IFS= read -r codex_home; do
+  [ -n "$codex_home" ] || continue
+  refresh_file "$codex_home/config.toml" refresh_config
+  refresh_file "$codex_home/hooks.json" refresh_hooks
+done <<< "$codex_dirs"

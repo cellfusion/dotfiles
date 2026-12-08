@@ -6,15 +6,7 @@ source "$(dirname "$0")/lib/assert.sh"
 
 roles=(
   implementer
-  task-reviewer
-  plan-auditor
-  intake-router
-  architectural-implementer
-  escalation-judge
-  re-reviewer
   final-reviewer
-  spec-author
-  plan-author
   synthesizer
   reviewer
   researcher

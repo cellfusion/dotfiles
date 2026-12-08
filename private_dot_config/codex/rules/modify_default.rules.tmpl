@@ -9,12 +9,8 @@
 # chezmoi の modify_ スクリプトは現在のファイルを stdin で受け取り、
 # 変更後の内容を stdout に出す。ファイルが無い場合は stdin が空になる。
 #
-# 2 つ目以降の AI 環境（~/.config/codex_<session>/rules）には実体を置かない。
-# run_onchange_after_90-agent-envs.sh が symlink でこのファイルを共有させる。
-#
-# decision は allow / prompt / forbidden の 3 つを取る。allow は承認を省くだけでなく
-# sandbox の外での実行まで許すので、内容を変えない操作と、このリポジトリと
-# 作業プロジェクトの検証コマンドに限る。
+# PxGrid はこの rules ディレクトリを共有する。
+# allow はコマンドをサンドボックス外で実行するため、管理範囲では使わない。
 set -eu
 
 BEGIN='# chezmoi-managed-begin'
@@ -26,52 +22,47 @@ trap 'rm -f "$block"' EXIT
 {
   printf '%s\n' "$BEGIN"
   cat <<'RULES'
-# この囲みの中は chezmoi が管理する。手で直しても chezmoi apply で戻る。
-# 囲みの外の行は、Codex が承認の永続化で追記したものと手で足したものとして残る。
+# 端末・ディスク・chezmoi の適用は利用者が別端末で行う。
+prefix_rule(pattern=[["sudo", "doas", "su", "reboot", "shutdown", "halt", "mkfs", "newfs_apfs", "dd"]], decision="forbidden")
+prefix_rule(pattern=["diskutil", ["eraseDisk", "eraseVolume", "partitionDisk", "zeroDisk", "secureErase"]], decision="forbidden")
+prefix_rule(pattern=["chezmoi", "apply"], decision="forbidden")
+prefix_rule(pattern=["rm", ["-rf", "-fr", "-r", "-R", "--recursive"], ["/", "/Users", {{ .chezmoi.homeDir | quote }}, {{ printf "%s/" .chezmoi.homeDir | quote }}, "/System", "/Library"]], decision="forbidden")
+prefix_rule(pattern=["rm", ["-rf", "-fr", "-r", "-R", "--recursive"], "--", ["/", "/Users", {{ .chezmoi.homeDir | quote }}, {{ printf "%s/" .chezmoi.homeDir | quote }}, "/System", "/Library"]], decision="forbidden")
 
-# 作業プロジェクトのビルドと片付け。
-prefix_rule(pattern=["vp", "remove"], decision="allow")
-prefix_rule(pattern=["vp", "run", "build"], decision="allow")
+# 通常の status/diff/add/commit と worktree add はサンドボックスで実行する。
+prefix_rule(pattern=["git", "reset", "--hard"], decision="forbidden")
+prefix_rule(pattern=["git", "clean"], decision="forbidden")
+prefix_rule(pattern=["git", "push", ["--force", "-f", "--force-with-lease", "--delete", "-d", "--mirror"]], decision="forbidden")
+prefix_rule(pattern=["git", "push", ["origin", "upstream"], ["--force", "-f", "--force-with-lease", "--delete", "-d", "--mirror"]], decision="forbidden")
+prefix_rule(pattern=["git", ["push", "rebase", "restore"]], decision="prompt")
+prefix_rule(pattern=["git", "checkout", "--"], decision="prompt")
+prefix_rule(pattern=["git", "commit", "--amend"], decision="prompt")
+prefix_rule(pattern=["git", "worktree", ["remove", "prune"]], decision="prompt")
 
-# git はファイルの内容を変えない操作と、コミットの組み立てだけを許す。
-prefix_rule(pattern=["git", "add"], decision="allow")
-prefix_rule(pattern=["git", "commit"], decision="allow")
-prefix_rule(pattern=["git", "diff", "--check"], decision="allow")
-
-# pnpm の検証コマンド。
-prefix_rule(pattern=["pnpm", "typecheck"], decision="allow")
-prefix_rule(pattern=["pnpm", "test"], decision="allow")
-prefix_rule(pattern=["pnpm", "lint"], decision="allow")
-prefix_rule(pattern=["pnpm", "build"], decision="allow")
-
-# dotfiles の確認。
-# chezmoi execute-template は入れない。テンプレートの output 関数が任意の外部
-# コマンドを実行でき、allow は sandbox の外での実行まで許すためである。
-prefix_rule(pattern=["chezmoi", "diff"], decision="allow")
-
-# スキルが毎回呼ぶスクリプト。spec と plan の保存先を返す。
-prefix_rule(pattern=["~/.agents/skills/_shared/scripts/agent-docs-dir"], decision="allow")
-
-# chezmoi apply は CLAUDE.md がユーザーの明示の許可を要ると定めている。
-# 承認ダイアログでうっかり allow に永続化されないよう、prompt で押さえる。
-prefix_rule(pattern=["chezmoi", "apply"], decision="prompt")
+# 本番の区別を引数から保証できない変更コマンドは、利用者側の環境で扱う。
+prefix_rule(pattern=[["terraform", "tofu"], ["apply", "destroy", "import"]], decision="forbidden")
+prefix_rule(pattern=["wrangler", ["deploy", "delete", "rollback"]], decision="forbidden")
+prefix_rule(pattern=["wrangler", ["d1", "kv", "r2", "secret", "queues"]], decision="prompt")
+prefix_rule(pattern=["kubectl", ["apply", "create", "delete", "replace", "patch", "edit", "scale", "set", "rollout", "exec"]], decision="forbidden")
+prefix_rule(pattern=["helm", ["install", "upgrade", "uninstall", "rollback"]], decision="forbidden")
+prefix_rule(pattern=["docker", ["system", "volume", "container", "image", "network", "builder"], "prune"], decision="forbidden")
+prefix_rule(pattern=[["aws", "gcloud", "az", "psql", "mysql", "mongosh", "scp"]], decision="prompt")
 RULES
   printf '%s\n' "$END"
 } > "$block"
 
-# 囲みの中の行と、囲みの外にある管理対象と同じ規則を落として、残りを取り出す。
-# 同じ規則を落とすのは、囲みを導入した初回に手書きの行と二重にならないようにするため。
+# Persisted one-line allow rules remain visible for audit. Reconsider any
+# required exception in a separate reviewed rules file.
 rest="$(awk -v b="$BEGIN" -v e="$END" '
-FNR == NR {
-  if ($0 ~ /^(prefix_rule|network_rule)\(/) managed[$0] = 1
-  next
-}
 $0 == b { skip = 1; next }
 $0 == e { skip = 0; next }
-skip     { next }
-$0 in managed { next }
+skip { next }
+/^[[:space:]]*prefix_rule\(/ && /decision[[:space:]]*=[[:space:]]*"allow"[[:space:]]*\)/ {
+  print "# Disabled sandbox escape: " $0
+  next
+}
 { print }
-' "$block" - | awk '
+' | awk '
 { line[++n] = $0 }
 END {
   first = 1
