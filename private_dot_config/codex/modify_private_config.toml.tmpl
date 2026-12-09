@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-set -o pipefail
-(
-{{ includeTemplate "codex-config.sh" . }}
-) | (
-{{ includeTemplate "codex-permissions.sh" . }}
-)
+set -eu
+{{ includeTemplate "codex-merge-permissions-command" (merge (dict
+  "codexTrustedProjectRoots" (list (joinPath .chezmoi.destDir "Workspaces") (joinPath .chezmoi.destDir "worktrees"))
+) .) }}

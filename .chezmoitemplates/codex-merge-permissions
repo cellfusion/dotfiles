@@ -1,0 +1,57 @@
+{{- $raw := .chezmoi.stdin -}}
+{{- $current := fromToml $raw -}}
+{{- $updated := mergeOverwrite (deepCopy $current) .codexManagedPermissions -}}
+{{- $_ := unset $updated "sandbox_mode" -}}
+{{- $_ = unset $updated "sandbox_workspace_write" -}}
+{{- $hindsightServer := .codexHindsightServer -}}
+{{- if eq (get (stat $hindsightServer | default dict) "type") "file" -}}
+  {{- $servers := get $updated "mcp_servers" | default dict -}}
+  {{- if not (hasKey $servers "hindsight") -}}
+    {{- $_ := set $servers "hindsight" (dict
+      "command" "node" "args" (list $hindsightServer)
+      "env" (dict "HINDSIGHT_MCP_HARNESS" "codex")
+    ) -}}
+    {{- $_ = set $updated "mcp_servers" $servers -}}
+  {{- end -}}
+{{- end -}}
+{{- with .codexTrustedProjectRoots -}}
+  {{- $projects := get $updated "projects" | default dict -}}
+  {{- range $root := . -}}
+    {{- if eq (get (lstat $root | default dict) "type") "dir" -}}
+      {{- $project := get $projects $root | default dict -}}
+      {{- if not (hasKey $project "trust_level") -}}
+        {{- $_ := set $project "trust_level" "trusted" -}}
+        {{- $_ = set $projects $root $project -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $projects -}}
+    {{- $_ := set $updated "projects" $projects -}}
+  {{- end -}}
+{{- end -}}
+{{- $retired := dict
+  "GH_CONFIG_DIR" "/var/empty"
+  "GH_TELEMETRY" "0"
+  "GH_NO_UPDATE_NOTIFIER" "1"
+  "GH_TOKEN" ""
+  "GITHUB_TOKEN" ""
+  "GH_ENTERPRISE_TOKEN" ""
+  "GITHUB_ENTERPRISE_TOKEN" ""
+  "npm_config_store_dir" "~/.local/share/pnpm/store"
+  "npm_config_userconfig" "/dev/null"
+-}}
+{{- with get $updated "shell_environment_policy" -}}
+  {{- with get . "set" -}}
+    {{- $settings := . -}}
+    {{- range $key, $value := $retired -}}
+      {{- if and (hasKey $settings $key) (deepEqual (get $settings $key) $value) -}}
+        {{- $_ := unset $settings $key -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if deepEqual $updated $current -}}
+  {{- $raw -}}
+{{- else -}}
+  {{- toToml $updated -}}
+{{- end -}}

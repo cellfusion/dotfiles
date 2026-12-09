@@ -1,13 +1,12 @@
 #!/bin/sh
-# Merge Hindsight into the hooks managed by Codex and other integrations.
 set -eu
 
 dist="$HOME/.hindsight/coding-agents/dist"
-if [ ! -f "$dist/codex-sessionstart-hook.js" ] ||
-   [ ! -f "$dist/codex-hook.js" ] ||
-   [ ! -f "$dist/codex-stop-hook.js" ]; then
-  cat
-  exit
+hindsight_installed=false
+if [ -f "$dist/codex-sessionstart-hook.js" ] &&
+   [ -f "$dist/codex-hook.js" ] &&
+   [ -f "$dist/codex-stop-hook.js" ]; then
+  hindsight_installed=true
 fi
 
 exec node -e '
@@ -15,28 +14,28 @@ const { readFileSync } = require("node:fs");
 const original = readFileSync(0, "utf8");
 const config = original.trim() ? JSON.parse(original) : {};
 const hooks = config.hooks ??= {};
-const hindsightHooks = [
-  ["SessionStart", "codex-sessionstart-hook.js", 30],
-  ["UserPromptSubmit", "codex-hook.js", 30],
-  ["Stop", "codex-stop-hook.js", 60],
-];
+{{ includeTemplate "codex-hindsight-hooks.js" . }}
 
 let changed = false;
-for (const [event, script, timeout] of hindsightHooks) {
-  const groups = hooks[event] ??= [];
-  if (groups.some(group => group.hooks.some(hook =>
-    hook.command?.includes(".hindsight/coding-agents/dist/" + script)
-  ))) continue;
-
-  groups.push({
-    hooks: [{
-      type: "command",
-      command: "node \"$HOME/.hindsight/coding-agents/dist/" + script + "\"",
-      timeout,
-    }],
+for (const [event, groups] of Object.entries(hooks)) {
+  const remainingGroups = groups.flatMap(group => {
+    const remainingHooks = group.hooks.filter(({ command }) =>
+      !(command?.includes("PASEO_TERMINAL_ID") &&
+        command.includes("PASEO_HOOK_CLI") &&
+        command.includes("hooks codex"))
+    );
+    if (remainingHooks.length === group.hooks.length) return [group];
+    changed = true;
+    return remainingHooks.length ? [{ ...group, hooks: remainingHooks }] : [];
   });
-  changed = true;
+  if (remainingGroups.length) {
+    hooks[event] = remainingGroups;
+  } else if (groups.length) {
+    delete hooks[event];
+  }
 }
 
+if (updateHindsightHooks(hooks, process.argv[1] === "true")) changed = true;
+
 process.stdout.write(changed ? JSON.stringify(config, null, 2) + "\n" : original);
-'
+' "$hindsight_installed"

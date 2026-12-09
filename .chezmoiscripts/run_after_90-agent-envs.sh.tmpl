@@ -18,10 +18,10 @@ input="$XDG_CONFIG_HOME/chezmoi/agent-config.json"
 [ -f "$input" ] || exit 0
 
 {{- $profiles := list }}
-{{- range glob (printf "%s/private_dot_config/codex/private_*.config.toml*" .chezmoi.sourceDir) }}
-{{- $profile := base . | trimPrefix "private_" | trimSuffix ".tmpl" }}
-{{- if regexMatch "^[a-z][a-z0-9_-]*[.]config[.]toml$" $profile }}
-{{- $profiles = append $profiles $profile }}
+{{- range glob (printf "%s/private_dot_config/codex/*private_*.config.toml*" .chezmoi.sourceDir) }}
+{{- $sourceName := base . | trimPrefix "modify_" | trimSuffix ".tmpl" }}
+{{- if regexMatch "^private_[a-z][a-z0-9_-]*[.]config[.]toml$" $sourceName }}
+{{- $profiles = append $profiles (trimPrefix "private_" $sourceName) }}
 {{- end }}
 {{- end }}
 export CHEZMOI_CODEX_PROFILES='{{ $profiles | toJson }}'
@@ -36,7 +36,7 @@ fi
 "${agent_config[@]}" setup
 
 refresh_config() (
-{{ includeTemplate "codex-secondary-config.sh" . }}
+{{ includeTemplate "codex-merge-permissions-command" . }}
 )
 refresh_hooks() (
 {{ includeTemplate "codex-secondary-hooks.sh" . }}

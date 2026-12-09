@@ -1,0 +1,7 @@
+chezmoi --source {{ .chezmoi.sourceDir | replace "'" "'\"'\"'" | squote }} execute-template --with-stdin --file \
+  --override-data {{ dict
+    "codexManagedPermissions" (includeTemplate "codex-permissions.toml" . | fromToml)
+    "codexTrustedProjectRoots" (get . "codexTrustedProjectRoots" | default list)
+    "codexHindsightServer" (joinPath .chezmoi.destDir ".hindsight/coding-agents/dist/mcp-server.js")
+    | toJson | replace "'" "'\"'\"'" | squote }} \
+  {{ joinPath .chezmoi.sourceDir ".chezmoitemplates" "codex-merge-permissions" | replace "'" "'\"'\"'" | squote }}

@@ -78,12 +78,48 @@ for profile in request-router design; do
     assert_contains "$rendered" 'approvals_reviewer = "auto_review"' 'Codex router: Auto-review を選ぶ'
     assert_contains "$rendered" 'args = ["development"]' 'Codex router: 通常開発の操作を選ぶ'
     assert_not_contains "$rendered" '[mcp_servers.task_master.tools.parse_prd]' 'Codex router: PRD解析を公開しない'
+    assert_not_contains "$rendered" 'apps = false' 'Codex router: Apps の利用可否を基底設定から引き継ぐ'
+    assert_not_contains "$rendered" '[mcp_servers."hindsight"]' 'Codex router: Hindsight の接続先を基底設定から引き継ぐ'
+    assert_not_contains "$rendered" 'create-pr/SKILL.md' 'Codex router: PR 作成スキルを無効化しない'
   else
     assert_contains "$rendered" 'approvals_reviewer = "user"' 'Codex design: モデルを使う操作は人間の確認へ回す'
     assert_contains "$rendered" 'args = ["design"]' 'Codex design: 設計の操作を選ぶ'
     assert_contains "$rendered" '[mcp_servers.task_master.tools.parse_prd]' 'Codex design: PRD解析に追加のレビューを設定する'
   fi
 done
+
+router_trust_fixture() (
+  set -e
+  local destination
+  destination="$(mktemp -d)"
+  trap 'rm -rf -- "$destination"' EXIT
+  mkdir -p "$destination/.config/codex"
+  local target="$destination/.config/codex/request-router.config.toml"
+  cat > "$target" <<'TOML'
+[hooks.state."/test/codex/hooks.json:user_prompt_submit:0:0"]
+enabled = true
+trusted_hash = "sha256:hindsight"
+
+[hooks.state."pstack@pstack-claude:hooks/codex-hooks.json:session_start:0:0"]
+enabled = true
+trusted_hash = "sha256:pstack"
+TOML
+  local rendered
+  rendered="$(chezmoi cat --source "$CHEZMOI_SOURCE" --destination "$destination" "$target")"
+  printf '%s\n' "$rendered" | python3 -c '
+import sys, tomllib
+
+state = tomllib.load(sys.stdin.buffer)["hooks"]["state"]
+assert state["/test/codex/hooks.json:user_prompt_submit:0:0"] == {
+    "enabled": True, "trusted_hash": "sha256:hindsight",
+}
+assert state["pstack@pstack-claude:hooks/codex-hooks.json:session_start:0:0"] == {
+    "enabled": False, "trusted_hash": "sha256:pstack",
+}
+'
+)
+router_trust_fixture
+assert_eq "$?" '0' 'Codex router: hook の承認情報を保持し pstack の SessionStart を無効にする'
 
 claude_link="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.claude/CLAUDE.md")"
 assert_eq "$claude_link" "$HOME/.config/claude/CLAUDE.md" '直接起動 Claude: 管理中の共通指示へリンクする'

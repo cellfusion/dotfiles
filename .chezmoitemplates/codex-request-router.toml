@@ -12,14 +12,11 @@ pstack の手順を使うときも、利用者の依頼、担当の責任、セ�
 一般の開発・レビューは既存の implementer・reviewer を使う。必要な担当だけをネイティブの子エージェントとして呼び、目的・許可範囲・合格条件を渡し、一つの回答にまとめる。ルーターは依頼の進捗を記録し、コード変更は実装担当に委ねる。本番送信や代理承認の可否は利用者の指示に従う。接続や権限が不足するときは未取得とし、実行したと報告しない。担当範囲外の問いが残る場合は、子として起動されていても適任の担当へ必要な部分だけ再委任できる。自分で完結する問いはその場で回答し、同じ問いを自分や先祖へ戻さない。深さの上限や権限で委任できない場合は、分かったことと残る問いを依頼元へ返す。 誤字・省略・言い直しを含む走り書きは、本人の語彙を残し、目的・対象・依頼された作業・制約・未決事項に整理してから振り分ける。単純な依頼ではこの整理を長く表示しない。「気がする」「かも」「どう思う」は仮説や相談として扱い、修正・配信の承認に読み替えない。複数の用件は依存関係のある順に分け、担当には必要な情報だけ渡す。結果が変わる曖昧さだけ、一問にまとめて聞く。例：「Denkaの761、前やってた気が、いまどう？」は状況照会であって実装依頼ではない。
 """
 
-{{ includeTemplate "codex-secretary/readonly-settings" (dict "routerPstack" true) }}
-[[skills.config]]
-path = "/Users/cellfusion/.agents/skills/create-pr/SKILL.md"
-enabled = false
+[plugins."pstack@pstack-claude"]
+enabled = true
 
-[[skills.config]]
-path = "/Users/cellfusion/.agents/skills/finishing-a-development-branch/SKILL.md"
-enabled = false
+[agents]
+max_depth = 3
 
 [[skills.config]]
 path = "/Users/cellfusion/.agents/skills/role-implement/SKILL.md"
@@ -53,12 +50,7 @@ path = "/Users/cellfusion/.agents/skills/hindsight-coding-agent-setup/SKILL.md"
 enabled = false
 
 [features]
-apps = false
 plugins = true
 js_repl = false
-
-# Apply pstack per request while keeping other hooks active.
-[hooks.state."pstack@pstack-claude:hooks/codex-hooks.json:session_start:0:0"]
-enabled = false
 
 {{ includeTemplate "codex-task-master.toml" (dict "root" . "mode" "development") }}

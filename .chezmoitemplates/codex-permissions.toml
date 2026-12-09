@@ -1,54 +1,10 @@
-#!/usr/bin/env bash
-set -eu
+default_permissions = "development"
+approval_policy = "on-request"
+approvals_reviewer = "auto_review"
 
-# Keep trust, MCP, hooks, and profile definitions outside the managed block.
-# Migrate the legacy workspace settings and only manage the keys we use.
-awk '
-function finish_top_level() {
-  print "default_permissions = \"development\""
-  print "approval_policy = \"on-request\""
-  print "approvals_reviewer = \"auto_review\""
-  blank = 1
-  top_done = 1
-}
-function finish_features() {
-  print "network_proxy = true"
-  blank = 1
-  features_done = 1
-}
-/^# BEGIN chezmoi Codex permissions$/ { managed = 1; next }
-/^# END chezmoi Codex permissions$/ { managed = 0; next }
-managed { next }
-/^[[:space:]]*\[/ {
-  if (!top_done) finish_top_level()
-  if (features) finish_features()
-  features = ($0 ~ /^[[:space:]]*\[features\][[:space:]]*(#.*)?$/)
-  legacy = ($0 ~ /^[[:space:]]*\[sandbox_workspace_write\][[:space:]]*(#.*)?$/)
-}
-legacy { next }
-!top_done && /^[[:space:]]*(default_permissions|sandbox_mode|approval_policy|approvals_reviewer)[[:space:]]*=/ { next }
-features && /^[[:space:]]*network_proxy[[:space:]]*=/ { next }
-/^[[:space:]]*$/ { blank++; next }
-{
-  if (blank && printed) print ""
-  blank = 0
-  print
-  printed = 1
-}
-END {
-  if (!top_done) finish_top_level()
-  if (features) finish_features()
-  if (!features_done) {
-    print ""
-    print "[features]"
-    finish_features()
-  }
-  print ""
-}
-'
+[features]
+network_proxy = true
 
-cat <<'PERMISSIONS'
-# BEGIN chezmoi Codex permissions
 [permissions.research]
 description = "Read-only investigation with no shell network access"
 extends = ":read-only"
@@ -56,6 +12,7 @@ extends = ":read-only"
 [permissions.research.filesystem]
 "~/.ssh" = "deny"
 "~/.aws" = "deny"
+"~/.config/aws/credentials" = "deny"
 "~/.config/gcloud" = "deny"
 "~/.azure" = "deny"
 "~/.kube" = "deny"
@@ -127,6 +84,11 @@ allow_upstream_proxy = false
 "sum.golang.org" = "allow"
 "pub.dev" = "allow"
 "storage.googleapis.com" = "allow"
+{{- if eq .chezmoi.os "darwin" }}
+
+[permissions.development.network.unix_sockets]
+{{ printf "%s/Library/Application Support/rex/server.sock" .chezmoi.homeDir | toJson }} = "allow"
+{{- end }}
 
 [permissions.integration]
 description = "Development plus opt-in local and project-specific test endpoints"
@@ -143,5 +105,3 @@ allow_local_binding = true
 [permissions.maintenance]
 description = "Development baseline for explicitly approved tooling maintenance"
 extends = "development"
-# END chezmoi Codex permissions
-PERMISSIONS

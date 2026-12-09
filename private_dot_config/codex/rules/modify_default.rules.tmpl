@@ -51,16 +51,10 @@ RULES
   printf '%s\n' "$END"
 } > "$block"
 
-# Persisted one-line allow rules remain visible for audit. Reconsider any
-# required exception in a separate reviewed rules file.
 rest="$(awk -v b="$BEGIN" -v e="$END" '
 $0 == b { skip = 1; next }
 $0 == e { skip = 0; next }
 skip { next }
-/^[[:space:]]*prefix_rule\(/ && /decision[[:space:]]*=[[:space:]]*"allow"[[:space:]]*\)/ {
-  print "# Disabled sandbox escape: " $0
-  next
-}
 { print }
 ' | awk '
 { line[++n] = $0 }

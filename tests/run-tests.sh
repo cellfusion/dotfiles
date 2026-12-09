@@ -13,6 +13,7 @@ tests=(
   test-agent-docs-dir.sh
   test-schemas.sh
   test-distribution.sh
+  test-codex-cli-env.sh
   test-codex-task-master.sh
   test-natural-japanese.sh
   test-install-brewfile.sh
