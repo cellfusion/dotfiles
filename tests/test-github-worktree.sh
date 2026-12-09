@@ -53,7 +53,7 @@ class RepositoryRouting(unittest.TestCase):
         directory.mkdir()
         self.git(directory, 'init', '-b', 'main')
         self.git(directory, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
-                 'commit', '--allow-empty', '-m', 'initial')
+                 '-c', 'commit.gpgsign=false', 'commit', '--allow-empty', '-m', 'initial')
         self.git(directory, 'remote', 'add', 'origin', remote)
         return directory
 

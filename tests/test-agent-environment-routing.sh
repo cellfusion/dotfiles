@@ -32,7 +32,7 @@ function initRepository(directory, remote) {
   git(directory, 'config', 'user.email', 'routing@example.test')
   fs.writeFileSync(path.join(directory, 'README.md'), 'fixture\n')
   git(directory, 'add', 'README.md')
-  git(directory, 'commit', '-qm', 'fixture')
+  git(directory, '-c', 'commit.gpgsign=false', 'commit', '-qm', 'fixture')
   if (remote) git(directory, 'remote', 'add', 'origin', remote)
 }
 

@@ -15,10 +15,10 @@ printf 'untouched\n' > "$repo/outside"
 printf 'rename origin\n' > "$repo/old name"
 printf 'unselected parent content\n' > "$repo/parent"
 git -C "$repo" add .
-git -C "$repo" commit -qm base
+git -C "$repo" -c commit.gpgsign=false commit -qm base
 base="$(git -C "$repo" rev-parse HEAD)"
 printf 'committed\n' > "$repo/tracked file"
-git -C "$repo" commit -qam change
+git -C "$repo" -c commit.gpgsign=false commit -qam change
 head="$(git -C "$repo" rev-parse HEAD)"
 status=0
 bash "$bundle" --cwd "$repo" --base "$base" --head "$head" --out "$tmp/commit" >/dev/null || status=$?

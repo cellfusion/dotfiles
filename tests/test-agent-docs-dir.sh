@@ -22,7 +22,8 @@ function resolve(cwd, ...args) {
 try {
   fs.mkdirSync(repo); fs.mkdirSync(projects, { recursive: true })
   git(repo, 'init', '-q'); git(repo, 'config', 'user.name', 'Test'); git(repo, 'config', 'user.email', 'test@example.invalid')
-  fs.writeFileSync(path.join(repo, 'file'), 'test'); git(repo, 'add', 'file'); git(repo, 'commit', '-qm', 'initial')
+  fs.writeFileSync(path.join(repo, 'file'), 'test'); git(repo, 'add', 'file')
+  git(repo, '-c', 'commit.gpgsign=false', 'commit', '-qm', 'initial')
   git(repo, 'remote', 'add', 'origin', 'git@github.com:owner/project.git')
   fs.writeFileSync(path.join(projects, 'Note.md'), '---\ntype: project\nrepositories:\n  - "\\u00a0owner/project"\n---\n')
   const expected = path.join(projects, 'Note', 'owner', 'project', 'plans')
