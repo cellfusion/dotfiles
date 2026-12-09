@@ -188,6 +188,16 @@ SSH remote のまま動くので、リポジトリの remote URL を書き換え
 `dot_zshrc` にも `SSH_SK_PROVIDER` を置いてあるが、これは手動の `ssh-add -K` や `ssh`
 のためで、git の署名はラッパー経由なので依存しない。
 
+### Codexで準備した変更に署名する
+
+Codex の開発用サンドボックスからは `~/.ssh` の署名鍵を読めない。Codex で変更をステージし、
+署名付きコミットは利用者が同じ worktree を開いた通常の端末で作成する。
+
+1. `git status --short` と `git diff --cached` で、コミットする変更を確認する。
+2. `git commit -S -m 'コミットメッセージ'` を実行する。
+3. `gpg.ssh.allowedSignersFile` に署名者を設定済みなら、`git verify-commit HEAD` で署名を検証する。
+   署名が付いていることだけを確認するには、`git cat-file commit HEAD | grep -m 1 '^gpgsig -----BEGIN SSH SIGNATURE-----$'` を実行する。
+
 ## 動作確認
 
 上から順に実行する。期待と違ったら次へ進まない。
