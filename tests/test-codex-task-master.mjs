@@ -63,7 +63,7 @@ readline.createInterface({input:process.stdin}).on('line', line => {
 });
 `;
 
-function setup(t) {
+function setup(t, {lingerAfterInput = false} = {}) {
   const path = realpathSync(mkdtempSync(join(tmpdir(), 'codex-task-master-')));
   t.after(() => rmSync(path, {recursive: true, force: true}));
   const home = join(path, 'home');
@@ -72,7 +72,8 @@ function setup(t) {
   const linked = join(path, 'linked');
   for (const dir of [home, bin, repo]) mkdirSync(dir);
   const mock = join(bin, 'npx');
-  writeFileSync(mock, fakeNpx);
+  const linger = "process.stdin.once('end', () => setTimeout(() => {}, 8000));\n";
+  writeFileSync(mock, lingerAfterInput ? fakeNpx + linger : fakeNpx);
   chmodSync(mock, 0o700);
   const git = (...args) => execFileSync('/usr/bin/git', ['-C', repo, ...args], {stdio: 'ignore'});
   git('init', '-q');
@@ -113,6 +114,14 @@ function connect(t, env, cwd, mode) {
     },
   };
 }
+
+test('returns tool results when the upstream stays alive after stdin closes', {timeout: 5000}, async t => {
+  const fixture = setup(t, {lingerAfterInput: true});
+  const session = connect(t, fixture.env, fixture.repo, 'development');
+  const result = await session.call('get_tasks', {});
+  assert.equal(result.isError, undefined, JSON.stringify(result));
+  assert.deepEqual(JSON.parse(result.content[0].text).data.tasks, []);
+});
 
 test('development restricts tools, deduplicates issues across worktrees, and rejects stale metadata', {timeout: 25000}, async t => {
   const fixture = setup(t);

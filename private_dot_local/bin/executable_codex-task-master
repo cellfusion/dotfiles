@@ -220,6 +220,7 @@ function upstream(root, mode, name) {
   const child = spawn('npx', ['--yes', '--prefer-offline', '--package', `task-master-ai@${version}`, 'task-master-mcp'], {
     cwd: root, env, stdio: ['pipe', 'pipe', 'ignore'], detached: true,
   });
+  const closed = new Promise(resolve => child.once('close', resolve));
   const pending = new Map();
   let id = 0;
   function rejectPending(error) {
@@ -261,10 +262,14 @@ function upstream(root, mode, name) {
       return request('tools/call', {name, arguments: {...args, projectRoot: root, tag: 'master'}});
     },
     async close() {
-      if (child.exitCode !== null || child.signalCode !== null || !child.pid) clearTimeout(timeout);
-      else {
-        child.stdin.end();
-        await new Promise(resolve => child.once('close', resolve));
+      child.stdin.end();
+      const shutdown = setTimeout(() => {
+        try { if (child.pid) process.kill(-child.pid, 'SIGTERM'); } catch (_) {}
+      }, 300);
+      try {
+        await closed;
+      } finally {
+        clearTimeout(shutdown);
         clearTimeout(timeout);
       }
     },
