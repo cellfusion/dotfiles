@@ -70,7 +70,7 @@ OMP がエラーで終了した場合は、コメントの書き出し先を端�
 | Worktrees | [Worktrunk](https://worktrunk.dev/) | Git worktree management |
 | Finder | [television](https://github.com/alexpasmantier/television) | Fuzzy finder (tv) |
 | Window Manager | OmniWM | Tiling window manager (macOS) |
-| AI | OMP / [Claude Code](https://claude.ai/code) / Codex | Codex is the default coding agent and uses pstack |
+| AI | [Pi](https://pi.dev/) / OMP / [Claude Code](https://claude.ai/code) / Codex | Pi is the default for new top-level coding agent sessions |
 
 Rex のコマンドパレットから Neovim、LazyGit、gh-dash、Tuicr を開く。
 通常の委譲は現在のエージェント内で行い、書き込み先を分ける必要がある場合は Worktrunk で別の worktree を作る。
@@ -85,7 +85,12 @@ OMP が導入済みなら `chezmoi apply` 時に `default` と `pxgrid` のそ�
 `default` と同じ値にそろえ、プロファイル間の手動スキル設定を統一する。
 
 Codex が導入済みなら、chezmoi は設定済みの各 Codex 環境に未導入の pstack をインストールする。
-原因調査や複数ファイルにまたがる設計を依頼すると、ルーターが `pstack:poteto-mode` や依頼に合うスキルを使う。
+原因が不明な不具合や、影響の大きい設計判断には `pstack:poteto-mode` を使う。変更ファイル数だけで手順を決めない。
+
+常時読み込む判断原則は [共通 `AGENTS.md` テンプレート](.chezmoitemplates/agent-instructions/common.md) で管理する。
+技術選定、worktree でのコミット・統合、詳しい技術説明の手順は、それぞれ `technical-decision-making`、
+`worktree-workflow`、`engineering-communication` を必要なときに読み込む。
+構成を分けた理由は[エージェント指示の ADR](docs/adr/0007-engineering-agent-principles.md)を参照。
 
 共有エージェントスキルは `.chezmoitemplates/agent-skills/` で管理し、Codex / OMP 用と
 Claude 用に展開する。明確な依頼は必要な調査の後に実装し、同じ対象・条件の検証結果は

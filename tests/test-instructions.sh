@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# agent-skills の退役名と、各エージェントへの共通 worktree ルールの配布を検証する。
+# 共通の判断原則と作業別スキルの配布、退役した指示の除外を検証する。
 set -u
 . "$(dirname "$0")/lib/assert.sh"
 
@@ -8,8 +8,8 @@ matches="$(rg -ni 'sdd|subagent-driven-development' \
 assert_eq "$matches" "" \
   'agent-skills: SDD と subagent-driven-development の参照を残さない'
 
-# 各 CLI が読むファイルに本文を展開し、import 対応の違いに依存しない。
-workflow="$(render_template 'agent-instructions/worktree-workflow.md' codex)"
+# 各 CLI が読むファイルに共通原則を一度だけ展開する。
+principles="$(render_template 'agent-instructions/common.md' codex)"
 for target in \
   .pi/agent/AGENTS.md \
   .config/claude/CLAUDE.md \
@@ -20,41 +20,44 @@ for target in \
 do
   rendered="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/$target")"
   assert_eq "$?" "0" "$target: chezmoi で展開できる"
-  assert_contains "$rendered" "$workflow" "$target: 共通 worktree 本文を含む"
-  for rule in \
-    'Codex is my primary coding agent' \
-    'pstack:poteto-mode' \
-    'pstack:technical-writing' \
-    '## Documentation Format Preferences' \
-    'Prefer text-based diagram formats such as Mermaid' \
-    'Prefer Markdown tables' \
-    'Do not make excuses or justify your own mistakes.' \
-    '## Explaining Work to the User' \
-    '## Deliver the requested implementation' \
-    'Format the owned changes before committing'
-  do
-    assert_contains "$rendered" "$rule" "$target: 共通指示 $rule を含む"
+  assert_contains "$rendered" "$principles" "$target: 共通原則の本文を含む"
+  assert_eq "$(printf '%s\n' "$rendered" | grep -c '^# Engineering Agent Principles$')" \
+    "1" "$target: 共通原則を一度だけ含む"
+  assert_contains "$rendered" 'Pi is the default runtime for new top-level coding agent' \
+    "$target: 新規のトップレベル起動は Pi を既定にする"
+  assert_not_contains "$rendered" 'Codex is my primary coding agent' "$target: 旧ランタイム方針を含まない"
+  assert_not_contains "$rendered" 'over9k:todo' "$target: Herdr の TODO ブロックを含まない"
+  for detail in '## Before Changes' '## Explore the Solution Space' '## Explain Problems and Blockers' '## Worktree-based Git workflow'; do
+    assert_not_contains "$rendered" "$detail" "$target: 詳細手順 $detail を常時ロードしない"
+  done
+  for skill in technical-decision-making worktree-workflow engineering-communication agent-communication pi-runtime natural-japanese technical-writing-review; do
+    assert_contains "$rendered" "\`$skill\`" "$target: $skill に誘導する"
   done
   for retired in task-routing brainstorming writing-plans executing-plans multi-agent-development; do
     assert_not_contains "$rendered" "$retired" "$target: 退役した $retired に誘導しない"
   done
-  assert_eq "$(printf '%s\n' "$rendered" | grep -c '^## Documentation Format Preferences$')" \
-    "1" "$target: 文書形式の共通指示を重複させない"
-  assert_eq "$(printf '%s\n' "$rendered" | grep -c '^## Worktree-based Git workflow$')" \
-    "1" "$target: ルールを重複させない"
 done
 
-assert_contains "$workflow" 'git merge --no-ff' 'worktree: merge commit 方針を保持する'
-assert_contains "$workflow" 'coherent changes on that branch' 'worktree: 作業ブランチで意味のある単位を commit する'
-assert_contains "$workflow" 'do not substitute copying their files directly' 'worktree: snapshot のコピーで merge を置き換えない'
+for skill in technical-decision-making worktree-workflow engineering-communication; do
+  shared="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.agents/skills/$skill/SKILL.md")"
+  assert_eq "$?" "0" "$skill: 共有スキルを展開できる"
+  claude="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.config/claude/skills/$skill/SKILL.md")"
+  assert_eq "$?" "0" "$skill: Claude 用スキルを展開できる"
+  assert_eq "$claude" "$shared" "$skill: 配布先の本文は一致する"
+  assert_contains "$shared" "name: $skill" "$skill: frontmatter の name がディレクトリ名と一致する"
+  assert_contains "$shared" 'description:' "$skill: 発動条件を持つ"
+  case "$skill" in
+    technical-decision-making) section='## Evaluate Trade-offs' ;;
+    worktree-workflow) section='git merge --no-ff <task-branch>' ;;
+    engineering-communication) section='## Explain Problems and Blockers' ;;
+  esac
+  assert_contains "$shared" "$section" "$skill: 詳細手順をスキルに置く"
+done
 
-pi="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.pi/agent/AGENTS.md")"
-for heading in \
-  '## Project to-do lists (Herdr)' \
-  '## Explaining Work to the User' \
-  '## Deliver the requested implementation'
-do
-  assert_contains "$pi" "$heading" "Pi: 既存メモリ $heading を保持する"
+for skill in agent-communication pi-runtime natural-japanese technical-writing-review; do
+  shared="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.agents/skills/$skill/SKILL.md")"
+  assert_eq "$?" "0" "$skill: 既存の共有スキルを展開できる"
+  assert_contains "$shared" "name: $skill" "$skill: 既存のルーティング名を保持する"
 done
 codex_execution="$(render_template 'agent-instructions/codex-execution.md' codex)"
 assert_eq "$?" "0" 'Codex: 共通の実行指示を展開できる'

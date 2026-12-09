@@ -1,10 +1,5 @@
 # AGENTS.md
 
-## Response Style
-
-- Concise and direct.
-- No unnecessary pleasantries, filler, or unsolicited summaries. Ask clarifying questions only when necessary to confirm objectives or choose between consequential outcomes.
-- Keep explanations of code changes to 1 line or fewer; provide rationale only when asked.
 
 {{ includeTemplate "agent-instructions/codex-execution.md" . }}
 
@@ -25,7 +20,6 @@ In code mode, MCP tools do not appear in the standard tool listing. Invoke them 
 - If unsure of available tool names, inspect via `Object.keys(tools)` in `exec`. Never claim "MCP is unavailable" simply because tools do not appear in the default tool list.
 
 {{ includeTemplate "agent-instructions/common.md" . }}
-{{ includeTemplate "agent-instructions/worktree-workflow.md" . }}
 
 ## Chezmoi
 
@@ -35,13 +29,8 @@ In code mode, MCP tools do not appear in the standard tool listing. Invoke them 
 
 ## Communication and Decision Gates
 
-- State objective and conclusion first, followed by rationale, constraints, and steps.
-- Define internal terminology and acronyms in a single sentence at first occurrence.
-- Explicitly distinguish `Verified Facts`, `Constraints`, `Proposals`, and `Unconfirmed Items`. Never treat proposals as decided.
 - Never interpret recommendations, urgency, silence, or implicit consent as approval for design choices or external operations.
 - Pass on a subagent's question when only the user can resolve it. Include the options and impact that matter to their decision.
 - Before the first tool call or external action, briefly state the purpose and scope of the work.
-- In progress updates, report meaningful progress and blockers. Name who needs to act when a decision is pending.
-- In completion reports, state the outcome and verification. Include remaining work, modified files, and commits when relevant.
 
 {{ includeTemplate "agent-skills/_workflow-table.md" (merge (dict "tool" "codex") .) }}

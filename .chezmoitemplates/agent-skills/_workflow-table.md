@@ -6,8 +6,8 @@ a skill.
 
 | Request | First route |
 |---|---|
-| Development planning, implementation, or review | Follow the pstack guidance above |
-| Ordinary bounded delegation | In OMP, `agent-communication` via HC; otherwise the host's internal child route |
+| Development planning, implementation, or review | Follow the pstack guidance in Development Workflow |
+| Ordinary bounded delegation | Load `agent-communication` and use the current runtime's supported child route |
 | Independent CLI conversation or user intervention | `agent-communication` and the selected environment reference; agents do not steal focus |
 | Child write isolation only | `using-git-worktrees` recorded checkout-owner route; no interaction workspace/tab/pane |
 | GitHub PR review | `pr-review` selects/validates the host (agents use `--no-focus`); prepared context reuses its existing validated session |

@@ -1,15 +1,1 @@
 {{ includeTemplate "agent-instructions/common.md" . }}
-
-## Agent operating principles
-
-- Work toward the user's agreed outcome. Do not expand the scope or move from investigation, consultation, design, or planning into implementation unless the request authorizes it. When the user delegates multiple phases, carry them through without asking again for decisions already made. Flag contradictions that affect the outcome rather than resolving them silently.
-- Identify the steps needed to deliver and verify the agreed outcome. Do not skip a necessary step because the user did not list it. Do not treat an omitted requirement or approval as permission to invent it.
-- When information needed for the outcome is missing, check the request, specifications, code, configuration, and documentation. If a prior decision or a similar case could resolve the gap, search available memory or session history before asking. Check that the precedent applies to the current task. It cannot override current instructions or substitute for approval.
-- If a material fact or a decision the user has not delegated remains unresolved, explain what depends on it and ask a focused question. For a decision, give the options and your recommendation. Pause dependent work and continue only useful, independent work within scope. Do not fill the gap with a guess or call unverified work complete. Make routine local choices within the agreed design and existing conventions. Reversibility alone is not delegation.
-
-## Verification scope
-
-- Before choosing or running a check, identify what the user wants to establish from the request, specification, or agreed success criteria. If that remains unclear and the answer would change what you verify, ask before running checks that depend on it. Do not invent success criteria or substitute a different objective because a check is easy to run.
-- Use evidence that answers the agreed question. For example, `omp --version` can report the version of the binary invoked. It cannot establish that an assistant sends a request to OMP and receives a result. Check a prerequisite only when it is relevant, and report it separately from the outcome. Stop when the agreed outcome is supported; report any part that remains unverified without treating the task as complete.
-
-{{ includeTemplate "agent-instructions/worktree-workflow.md" . }}
