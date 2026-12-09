@@ -277,6 +277,19 @@ Library/LaunchAgents/com.cellfusion.paseo-link-claude-history.plist
 .config/herdr-core/templates/ui.md
 .config/docs/herdr-core-templates.md
 
+# Herdr 専用スキルの配布を終了する。アプリ本体や設定は残す。
+.agents/skills/herdr-app/SKILL.md
+.agents/skills/herdr-core/SKILL.md
+.config/claude/skills/herdr-app/SKILL.md
+.config/claude/skills/herdr-core/SKILL.md
+
+# Pi は標準フッターに戻す。配布済みの OMP 風フッターのファイルだけを回収する。
+.pi/agent/extensions/omp-footer/index.ts
+.pi/agent/extensions/omp-footer/helpers.mjs
+
+# Pi の端末タイトルを標準に戻す。chezmoi が配布していた拡張だけを回収する。
+.pi/agent/extensions/plain-title.ts
+
 # 廃止したMADの役割と手順、旧Issue進捗CLIの配布ファイルを回収する。
 .agents/agent-defs/prompts/spec-author.md
 .agents/agent-defs/schemas/spec-author.json
