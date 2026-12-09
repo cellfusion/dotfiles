@@ -54,6 +54,13 @@ if [ -z "$share" ]; then
 fi
 launch_args=(--family "$family")
 [ "$environment_seen" -eq 0 ] || launch_args+=(--environment "$environment")
+if ! command -v node >/dev/null 2>&1; then
+  if ! command -v mise >/dev/null 2>&1 || ! node_path="$(mise which node)"; then
+    printf 'agent: Node.js is not available on PATH or through mise\n' >&2
+    exit 2
+  fi
+  export PATH="${node_path%/*}:$PATH"
+fi
 if ! assignments="$(node "$share/launch-env.js" "${launch_args[@]}")"; then exit 2; fi
 binary=""
 prefix=()
