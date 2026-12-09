@@ -56,9 +56,6 @@ for heading in \
 do
   assert_contains "$pi" "$heading" "Pi: 既存メモリ $heading を保持する"
 done
-codex="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.codex/AGENTS.md")"
-assert_contains "$codex" '<!-- over9k:todo -->' '直接起動 Codex: 既存 TODO 指示を保持する'
-
 codex_execution="$(render_template 'agent-instructions/codex-execution.md' codex)"
 assert_eq "$?" "0" 'Codex: 共通の実行指示を展開できる'
 for target in .config/codex/AGENTS.md .codex/AGENTS.md; do
@@ -66,6 +63,9 @@ for target in .config/codex/AGENTS.md .codex/AGENTS.md; do
   assert_eq "$(printf '%s\n' "$rendered" | grep -c '^## Task execution$')" \
     "1" "$target: 実行指示の見出しを一度だけ含む"
   assert_contains "$rendered" "$codex_execution" "$target: 共通の実行指示を含む"
+  assert_contains "$rendered" '`update_plan`' "$target: Codex の進捗管理ツールを指定する"
+  assert_contains "$rendered" 'Use Task Master for Issue development' "$target: Issue 開発では Task Master を使う"
+  assert_not_contains "$rendered" '## Project to-do lists (Herdr)' "$target: Herdr の TODO 記録指示を含まない"
 done
 
 # Issue development makes Task Master available under Auto; design adds PRD operations.
