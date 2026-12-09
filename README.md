@@ -17,7 +17,7 @@ apply の中で Homebrew の導入、Brewfile の適用、ランタイムの導�
 Homebrew の導入と cask のインストールで、sudo のパスワードを複数回聞かれる。
 
 apply のあとに手でやることが 4 つある。手順は
-[Tool Inventory](private_dot_config/docs/tools.md) の「apply 後に手でやること」にある。
+[Tool Inventory](docs/tools.md) の「apply 後に手でやること」にある。
 
 マニフェストを手で回すこともできる。実行するのはインストールだけで、既に入っている
 ものの upgrade は行わない。
@@ -101,14 +101,12 @@ Claude 用に展開する。明確な依頼は必要な調査の後に実装し�
 
 横断朝報は平日9時（日本時間）に、macOSのlaunchdからRexの `personal-agent` セッションに新しいCodexを起動し、手動と同じ `$morning-brief` を渡す。案件の実装は各worktreeで続ける。ルーターは開発用のサンドボックスとAuto-reviewで起動する。Issueタスクと進捗はTask Masterへ記録し、PRDからタスク案を作るときは `codex -p design` を使う。担当に渡す作業範囲、案件データの共有、外部送信の可否は依頼ごとに扱う。
 
-Task Masterの使い方は[Issue開発のセットアップ](private_dot_agents/skills/issue-development/references/setup.md)を参照。権限の切り替え、linked worktree、動作確認は[Codex CLIの権限設定](private_dot_config/docs/codex-permissions.md)を参照。設計意図は[協業構成のADR](private_dot_config/docs/adr/0002-codex-agent-collaboration.md)、変更箇所と検証手順は[リポジトリのエージェント向け指示](AGENTS.md)を参照。
+Task Masterの使い方は[Issue開発のセットアップ](private_dot_agents/skills/issue-development/references/setup.md)を参照。権限の切り替え、linked worktree、動作確認は[Codex CLIの権限設定](docs/codex-permissions.md)を参照。設計意図は[協業構成のADR](docs/adr/0002-codex-agent-collaboration.md)、変更箇所と検証手順は[リポジトリのエージェント向け指示](AGENTS.md)を参照。
 
 ## Documentation
 
-- [Keybindings Cheat Sheet](private_dot_config/docs/keybindings.md) —
+- [Keybindings Cheat Sheet](docs/keybindings.md) —
   skhd / Ghostty / Herdr / Neovim / zsh / lazygit のキーバインド一覧。
   層をまたいで奪われるキーもここにまとめてある。
-  `chezmoi apply` 後は `~/.config/docs/keybindings.md` から引ける。
-- [Tool Inventory](private_dot_config/docs/tools.md) —
+- [Tool Inventory](docs/tools.md) —
   使っているツールの一覧と導入経路、削除候補。
-  `chezmoi apply` 後は `~/.config/docs/tools.md` から引ける。

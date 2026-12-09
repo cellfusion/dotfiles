@@ -131,13 +131,13 @@ Homebrew の導入と cask のインストールで、sudo のパスワードを
    もう片方を **Signing Key** として登録する。この 2 つは別枠なので、
    Key type の選択を間違えると push か Verified のどちらかが通らない。
    秘密鍵は Secure Enclave から出ないため、この登録だけは自動化できない。
-   詳細は `~/.config/docs/git-signing.md` にある
+   詳細は[署名と鍵管理](git-signing.md)を参照
 6. **SketchyBar の使用量採取ジョブの読み込み**。`chezmoi apply` は
    `~/Library/LaunchAgents/com.cellfusion.sketchybar-usage-claude.plist` を置くだけである。
    次のログインを待たずに有効にするなら
    `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.cellfusion.sketchybar-usage-claude.plist`
    を実行する。読み込むまで Claude の週次使用率は更新されない。
-   詳細は `~/.config/docs/sketchybar-usage.md` にある
+   詳細は[使用量の表示設定](sketchybar-usage.md)を参照
 
 sketchybar のカレンダー表示を使う場合は、フルディスクアクセスの付与も要る。
 システム設定 → プライバシーとセキュリティ → フルディスクアクセス に

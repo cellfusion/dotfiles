@@ -322,3 +322,26 @@ Library/LaunchAgents/com.cellfusion.paseo-link-claude-history.plist
 .local/share/agent-config/mad-outcome.js
 .local/share/agent-config/mad-route.js
 .local/share/hermes-secretary/tasks/progress.py
+
+# リポジトリの docs/ に移した文書は、配布元と同一の旧コピーだけを回収する。
+{{- $legacyDocs := list
+  "agent-roles.md" "agent-workflow.md" "codex-permissions.md" "git-signing.md"
+  "keybindings.md" "research.md" "sketchybar-usage.md" "tools.md" "worktrees.md"
+  "adr/0001-worktree-lifecycle.md" "adr/0002-codex-agent-collaboration.md"
+  "adr/0003-codex-permissions.md" "adr/0004-task-master-codex.md"
+  "adr/0005-codex-rex-cli.md" "adr/0006-codex-configuration-ownership.md" }}
+{{- $previousDocHashes := dict
+  "git-signing.md" "bbdf9caab01d5e5bc6bb8c30bdfca88f136d0af379b6f017aaf78bb0af17b833"
+  "tools.md" "dc2237638dcfc8ae7ef602b99b829c45811f16154d52b516e037b6f867b4fd9f" }}
+{{- $legacyDocsDir := joinPath .chezmoi.destDir ".config/docs" }}
+{{- if eq (get (lstat $legacyDocsDir | default dict) "type") "dir" }}
+{{- range $doc := $legacyDocs }}
+{{- $target := joinPath $legacyDocsDir $doc }}
+{{- if and (eq (get (lstat (dir $target) | default dict) "type") "dir") (eq (get (lstat $target | default dict) "type") "file") }}
+{{- $installedHash := include $target | sha256sum }}
+{{- if or (eq $installedHash (include (printf "docs/%s" $doc) | sha256sum)) (eq $installedHash (get $previousDocHashes $doc)) }}
+.config/docs/{{ $doc }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

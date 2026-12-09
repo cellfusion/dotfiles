@@ -54,8 +54,7 @@ git push
   - `ghostty/`, `herdr/`, `zsh/` - terminal, multiplexer, shell
   - `yabai/`, `skhd/`, `borders/`, `sketchybar/` - macOS window management and status bar
   - `claude/`, `codex/` - AI coding agent configuration
-  - `docs/` - tool inventory, keybindings, worktree notes and the SketchyBar usage collector,
-    distributed to `~/.config/docs/`
+- `docs/` - repository documentation, including tools, keybindings, and worktrees
 - `private_dot_agents/` - shared skills and agent definitions distributed to `~/.agents`
 - `private_dot_omp/agent/private_config.yml` - default OMP settings distributed to `~/.omp/agent/config.yml`;
   authentication, databases, sessions, profiles and host extensions are not shared
@@ -84,7 +83,7 @@ git push
 **Japanese Input**
 - AquaSKK provides system-wide Japanese input. It is installed by hand rather than by
   `chezmoi apply`, and its dictionaries live in `~/.config/skk` outside chezmoi.
-  See the manual installation ("手動インストール") section of `private_dot_config/docs/tools.md`
+  See the manual installation ("手動インストール") section of `docs/tools.md`
 
 ### Terminal Environment
 - Ghostty is the terminal emulator (`private_dot_config/ghostty/`)
@@ -95,7 +94,7 @@ git push
 - Installation runs through `chezmoi apply`. The five scripts in `.chezmoiscripts/` install
   Homebrew packages, mise runtimes, the AI CLIs, npm globals and cargo globals whenever the
   matching manifest changes
-- Tool inventory and install routes are documented in `private_dot_config/docs/tools.md`
+- Tool inventory and install routes are documented in `docs/tools.md`
 - Dependencies: Homebrew, Neovim, Git, and mise (which supplies node / python / java / pnpm / deno)
 
 ## Chezmoi (Dotfiles Management)
@@ -115,4 +114,4 @@ Files under `~/.config` are managed with chezmoi. Adhere strictly to the followi
 
 ### When Keybindings are Modified
 
-Whenever keybindings are added, changed, or removed, update `private_dot_config/docs/keybindings.md` in the same commit. That file maintains the complete index of keybindings across skhd, Ghostty, Herdr, Neovim, zsh, and lazygit, including hijacked key chords.
+Whenever keybindings are added, changed, or removed, update `docs/keybindings.md` in the same commit. That file maintains the complete index of keybindings across skhd, Ghostty, Herdr, Neovim, zsh, and lazygit, including hijacked key chords.
