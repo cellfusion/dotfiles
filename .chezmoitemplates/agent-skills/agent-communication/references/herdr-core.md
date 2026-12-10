@@ -1,7 +1,8 @@
 # Terminal Communication Through herdr-core
 
-Read `herdr-core` and the installed `hc --skill` first; use `hc <command> --help` for exact
-arguments. This route uses herdr-core's `hc`, not legacy `herdr`. `$HC_TERMINAL_ID` is a terminal
+Read the installed CLI guide with `hc --skill` first. Use `hc <command> --help` for exact
+arguments. If `hc` or its guide is unavailable, report the blocker and do not switch hosts.
+This route uses herdr-core's `hc`, not legacy `herdr`. `$HC_TERMINAL_ID` is a terminal
 address, not a pane or workspace ID. Use this route only for verified herdr-core work or an
 explicit HC request with a verified target. OMP in Rex is not a core session.
 

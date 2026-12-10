@@ -1,6 +1,9 @@
 ---
 name: improve-ui
-description: Audit an existing product surface against its own design evidence, identify verified UI problems, and write self-contained implementation plans for another agent. Strictly read-only on product source. Use when asked to review, refine, improve, or clean up an interface without replacing its identity; investigate design-system drift; or prepare a design handoff.
+description: >-
+  Audit an existing product UI without changing product source. Use when the user wants
+  findings, a design-system drift assessment, or a plan to hand to an implementer without
+  asking for code changes now. For UI design or implementation in the same task, use interface-design.
 ---
 
 # Improve UI

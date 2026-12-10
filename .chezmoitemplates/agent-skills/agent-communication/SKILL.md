@@ -18,7 +18,7 @@ This skill adds communication rules, not a new transport, permissions, model sel
   verified herdr-core, and sessions without a terminal host.
 - **Existing pane handoff or explicitly independent CLI session:** use the verified target
   host, not the child-agent API. In Rex, read `rex` and follow [Rex communication](references/rex.md).
-  On herdr-core, read `herdr-core` and [terminal communication](references/herdr-core.md).
+  On herdr-core, follow [terminal communication](references/herdr-core.md).
   For legacy Herdr, read [repository workspace communication](references/herdr.md).
   For explicit Orca, use its environment reference and version-matched CLI guide. Reuse a suitable
   idle owner without changing user focus.

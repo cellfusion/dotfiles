@@ -59,6 +59,31 @@ for skill in agent-communication pi-runtime natural-japanese technical-writing-r
   assert_eq "$?" "0" "$skill: 既存の共有スキルを展開できる"
   assert_contains "$shared" "name: $skill" "$skill: 既存のルーティング名を保持する"
 done
+
+# Pi も読む共有スキルに、他ランタイム専用の委任・昇格手順を埋め込まない。
+for skill in \
+  architecture-decision-records create-pr design-checkpoint-review experiment-to-article \
+  finishing-a-development-branch pr-review pr-review-lite receiving-code-review \
+  requesting-code-review systematic-debugging technical-writing-review \
+  test-driven-development using-git-worktrees verification-before-completion
+do
+  shared="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/.agents/skills/$skill/SKILL.md")"
+  assert_eq "$?" "0" "$skill: Pi が読む共有スキルを展開できる"
+  assert_contains "$shared" 'native delegation mechanism available and authorized in the current runtime' \
+    "$skill: 稼働中ランタイムで許可された委任手段を選ぶ"
+  assert_not_contains "$shared" 'sandbox_permissions=require_escalated' \
+    "$skill: Codex 固有の昇格引数を共有スキルに持ち込まない"
+done
+
+for ref in SKILL.md references/herdr-core.md; do
+  target=".agents/skills/agent-communication/$ref"
+  rendered="$(chezmoi cat --source "$CHEZMOI_SOURCE" "$HOME/$target")"
+  assert_eq "$?" "0" "$target: Pi 向けに展開できる"
+  assert_not_contains "$rendered" 'read `herdr-core`' "$target: 配布を終了したスキルを要求しない"
+  assert_not_contains "$rendered" 'Read `herdr-core`' "$target: 配布を終了したスキルを要求しない"
+done
+assert_contains "$rendered" 'hc --skill' 'Herdr Core: インストール済み CLI の手順を使う'
+
 codex_execution="$(render_template 'agent-instructions/codex-execution.md' codex)"
 assert_eq "$?" "0" 'Codex: 共通の実行指示を展開できる'
 for target in .config/codex/AGENTS.md .codex/AGENTS.md; do

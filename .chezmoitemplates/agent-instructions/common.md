@@ -160,7 +160,12 @@ worktree-based changes.
 
 ## Skill Routing
 
-Load applicable skills before their corresponding work:
+Select skills by the requested outcome, not isolated keywords. Load the narrowest
+applicable skill before its corresponding work. Combine skills only when the
+request needs each one. A skill describes how to work; it does not authorize
+a write, delegation, or external action.
+
+Use these routes:
 
 - `technical-decision-making`: open-ended technical
   consultations, requirements, architecture, and tool selection.
