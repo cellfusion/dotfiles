@@ -1,10 +1,8 @@
 ---
 name: linear
 description: >-
-  Linear project management (task creation, document management, issue tracking).
-  Activates automatically when the user mentions keywords such as "task", "issue", "Linear",
-  "ticket", "file a ticket", "document", "spec", etc.
-  Can also be invoked manually with /linear.
+  Use for reading or managing issues, tickets, and documents in Linear when Linear is
+  the intended tracker. A generic task, specification, or GitHub Issue is not a Linear request.
 ---
 
 # Linear Project Management Skill

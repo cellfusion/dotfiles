@@ -1,10 +1,9 @@
 ---
 name: tool-adopt
 description: >-
-  Standard workflow for adopting new CLI tools (research, configuration, chezmoi management,
-  documentation). Activates automatically when the user mentions keywords such as "adopt tool",
-  "new tool", "brew install", "add configuration", "tool-adopt", "install", etc.
-  Can also be invoked manually with /tool-adopt.
+  Use to adopt a CLI tool into these dotfiles: check the installation, configure chezmoi,
+  integrate the shell, and document usage. Comparing tools or explaining an install command
+  does not authorize installation or configuration changes.
 ---
 
 # Tool Adoption Skill

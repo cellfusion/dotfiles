@@ -1,10 +1,8 @@
 ---
 name: rive
 description: >-
-  Guidance for animation editing, data binding, and Rive Scripting via the Rive CLI (RML).
-  Activates automatically when the user mentions keywords like "Rive", ".riv", ".rev", "RML",
-  "artboard", "state machine", "data bind", "Luau", "rive CLI", etc.
-  Can also be invoked manually with /rive.
+  Use when inspecting or editing Rive assets with the Rive CLI, RML, or Rive Scripting.
+  A state machine, animation, or Luau question outside Rive does not need this skill.
 ---
 
 # Rive CLI Development Skill

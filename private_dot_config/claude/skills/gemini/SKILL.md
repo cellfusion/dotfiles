@@ -1,15 +1,14 @@
 ---
 name: gemini
 description: >-
-  Guidance for leveraging tasks where Gemini excels. Use when the user requests or asks about
-  massive context processing, multimodal analysis, Google ecosystem integrations,
-  codebase-wide cross-cutting analysis, or video/audio processing.
+  Use when the request concerns using Gemini for large inputs, multimodal analysis, or Google
+  integrations. Input size or file type alone does not authorize sending data to Gemini.
 ---
 
 # Gemini Usage Guide
 
-Guidance covering the domains where Gemini excels and how to leverage them effectively.
-By appropriately dividing responsibilities between Claude and Gemini, development becomes significantly more efficient.
+Use this guide to plan Gemini-specific work. Check the selected model's supported inputs and limits
+before relying on them. Send material only when the destination and data are authorized.
 
 ## Areas Where Gemini Excels
 
